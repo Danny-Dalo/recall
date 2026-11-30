@@ -7,6 +7,8 @@ from fastapi import UploadFile, File
 from fastapi import HTTPException, status
 from fastapi import Cookie, APIRouter
 
+from fastapi import Request, Response
+
 import psycopg
 from psycopg.rows import dict_row   # tells database to return query as dictionaries
 
@@ -28,10 +30,12 @@ chat_pattern = r"\[(\d+/\d+/\d+), (\d+:\d+:\d+ [AP]M)\] (.*?): (.*?)(?=\n\[|\Z)"
 
 
 
-@upload_router.post("/upload")
+@upload_router.post("/upload", status_code = status.HTTP_201_CREATED)
 async def upload_file(
+    request : Request,
+    response : Response,
     file : Annotated[UploadFile, File()] = None,
-    session_id : str = Cookie(default=None)):
+    session_id : str = Cookie(default=None)):   # retrieves browser saved cookie
 
     if not file:
         raise HTTPException(
@@ -84,10 +88,13 @@ async def upload_file(
         SELECT * FROM workspace
         WHERE session_id = '{session_id}'
         """).fetchall()
-        
+
 
         if not workspace_session:
-            return "Session not found"
+            raise HTTPException(
+                status_code=404,
+                detail="Session not found"
+            )
 
         
         cursor = conn.execute("""
@@ -98,8 +105,11 @@ async def upload_file(
                 )
                 SELECT id, session_id FROM new_document
             """, params = (session_id, file.filename,)).fetchone()
+        
         db_document_id = cursor["id"]
-        db_session_id = cursor["session_id"]    # same session_id in cookie. accessed through database instead
+        db_session_id = cursor["session_id"]    # same session_id in cookie. accessed through database
+
+        
 
         for chat_message in chat:
             conn.execute("""
@@ -116,6 +126,12 @@ async def upload_file(
             ))
 
 
+        
+
+        
+        
+
+
 
     chunks_to_embed = chunk_chat(
         session_id=db_session_id,
@@ -125,9 +141,15 @@ async def upload_file(
     
     embed_chunks(chunks_to_embed)
 
+    
 
-    return chat
 
+    return {
+        "success" : True,
+        "session_id" : db_session_id,
+        "document_id" : db_document_id,
+        "chat" : chat
+    }
 
 
 
