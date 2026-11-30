@@ -32,9 +32,16 @@
             </div>
         </section>
 
-        <div id="uploaded-documents"></div>
+        <div id="uploaded-documents">
+            <div id="document-id-list">
+            {{ document_id_list | tojson }}
+            </div>
+        </div>
+        
     </main>
+
     <script src="{{ url_for('static', path='/js/main.js') }}"></script>
+
 </body>
 </html>
 
