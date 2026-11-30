@@ -40,28 +40,47 @@ def home(request : Request) -> HTMLResponse:
         session_id = secrets.token_urlsafe(32)
 
 
-    
-    response = templates.TemplateResponse(
-        request=request,
-        name="main.html"
-    )
-    
-    response.set_cookie(
-        key = "session_id",
-        value = session_id,
-        httponly=True
-    )
 
     with psycopg.connect(database_url, row_factory=dict_row) as conn:
         conn.execute("""
-        INSERT INTO workspace(session_id)
-        VALUES (%s)
-        ON CONFLICT(session_id)
-        DO NOTHING
-    """, params=(session_id,))
+            INSERT INTO workspace(session_id)
+            VALUES (%s)
+            ON CONFLICT(session_id)
+            DO NOTHING
+        """, params=(session_id,))
+
+        document_id_list = conn.execute("""
+            SELECT id AS documents_id
+            FROM chat_documents
+            WHERE session_id = %s
+        """, params = (session_id,))
+
+
+
+        response = templates.TemplateResponse(
+            request=request,
+            name="main.html",
+            context = {
+                "request" : request,
+                "document_id_list" : document_id_list.fetchall()
+            }
+        )
+        
+        response.set_cookie(
+            key = "session_id",
+            value = session_id,
+            httponly=True
+        )
 
 
     return response
 
 
 
+@app.get("/check-cookies")
+async def check_cookies(request: Request):
+
+    return {
+        "session_id": request.cookies.get("session_id"),
+        "document_id": request.cookies.get("document_id")
+    }
