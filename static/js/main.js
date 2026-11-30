@@ -20,7 +20,7 @@ async function uploadFile(event) {
 
         if(!fileInput.files.length){
             eventStatus.textContent = 'Please select a file to upload'
-            console.log("No File uploaded")
+            console.error("No File uploaded")
 
             return
         }
@@ -51,7 +51,7 @@ async function uploadFile(event) {
             uploadedDocuments.appendChild(documentParagraph)
         }
 
-        console.log(data)
+        // console.log(data)
         loadMessages(data.chat)
         return data
     } catch (error) {
@@ -128,8 +128,22 @@ async function loadMessages(messages) {
 }
 
 
+// Shows the list if all of the documents that have been uploaded by the current session
+async function documentsUploaded(){
+const docIdsElement = document.querySelector("#document-id-list");
 
+docIdsElement.classList.add("hidden");
 
+const docIds = JSON.parse(docIdsElement.textContent);
 
-// Add loading/success/error states
-// add logging and exception handling in fastapi
+const documentIdList = docIds.map(doc => doc.documents_id);
+
+documentIdList.forEach(docID =>{
+    const documentParagraph = document.createElement('p')
+    documentParagraph.append(docID)
+    uploadedDocuments.append(documentParagraph)
+})
+// console.log(documentIdList);
+}
+documentsUploaded()
+
