@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Cookie, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
@@ -77,10 +77,32 @@ def home(request : Request) -> HTMLResponse:
 
 
 
-@app.get("/check-cookies")
-async def check_cookies(request: Request):
+"""Returns all messages for a given document ID that exists in a session"""
+@app.get("/document/{doc_id}/messages")
+def get_messages(doc_id: int, session_id: str = Cookie(default=None)):
 
-    return {
-        "session_id": request.cookies.get("session_id"),
-        "document_id": request.cookies.get("document_id")
-    }
+    with psycopg.connect(database_url, row_factory=dict_row) as conn:
+
+        # First, check whether the document belongs to this session
+        document = conn.execute("""
+            SELECT id
+            FROM chat_documents
+            WHERE id = %s
+            AND session_id = %s
+        """, (doc_id, session_id)).fetchone()
+
+        if not document:
+            raise HTTPException(
+                status_code = 404,
+                detail = "Document not found for this session"
+            )
+
+        # Then fetch its messages
+        document_messages = conn.execute("""
+            SELECT document_id, message_id, date_time, message_date, message_time, sender, message
+            FROM chat_messages
+            WHERE document_id = %s
+        """, (doc_id,)).fetchall()
+
+        return document_messages
+
