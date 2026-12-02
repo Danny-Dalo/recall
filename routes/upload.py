@@ -32,8 +32,6 @@ chat_pattern = r"\[(\d+/\d+/\d+), (\d+:\d+:\d+ [AP]M)\] (.*?): (.*?)(?=\n\[|\Z)"
 
 @upload_router.post("/upload", status_code = status.HTTP_201_CREATED)
 async def upload_file(
-    request : Request,
-    response : Response,
     file : Annotated[UploadFile, File()] = None,
     session_id : str = Cookie(default=None)):   # retrieves browser saved cookie
 
@@ -69,14 +67,14 @@ async def upload_file(
 
 
     chat = []   # a list of dictionaries
-    keys = ["date", "time", "sender", "message"]    # matching the returned patterns
+    keys = ["message_date", "message_time", "sender", "message"]    # matching the returned patterns
     for index, text in enumerate(text_blocks):
             
         message_details = dict(zip(keys, text))
         message_details["message_id"] = index
 
         message_details["date_time"] = datetime.strptime(
-            f"{message_details["date"]} {message_details["time"]}",
+            f"{message_details["message_date"]} {message_details["message_time"]}",
             "%m/%d/%y %I:%M:%S %p"
         )
 
@@ -115,21 +113,17 @@ async def upload_file(
             conn.execute("""
             INSERT INTO chat_messages(
             document_id, message_id,
-            date_time, sender, message)
-            VALUES (%s, %s, %s, %s, %s)
+            date_time, message_date, message_time, sender, message)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
             """, params = (
                 db_document_id,
                 chat_message["message_id"],
                 chat_message["date_time"],
+                chat_message["message_date"],
+                chat_message["message_time"],
                 chat_message["sender"],
                 chat_message["message"]
             ))
-
-
-        
-
-        
-        
 
 
 
@@ -150,6 +144,7 @@ async def upload_file(
         "document_id" : db_document_id,
         "chat" : chat
     }
+
 
 
 

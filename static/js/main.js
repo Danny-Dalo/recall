@@ -8,6 +8,13 @@ eventStatus.classList.add("hidden")
 const uploadForm = document.querySelector('#upload-form')
 const uploadBtn = document.querySelector('#upload-btn')
 const uploadedDocuments = document.querySelector('#uploaded-documents')
+
+// JSON format plain text inside HTML tags
+const documentIdList = document.querySelector("#document-id-list");
+
+// usable Array object
+const docIds = JSON.parse(documentIdList.textContent).map(doc => doc.documents_id)  
+
 async function uploadFile(event) {
         event.preventDefault()
     try {
@@ -34,6 +41,7 @@ async function uploadFile(event) {
         uploadForm.reset()
         
         const data = await response.json()
+        
         if(!response.ok){
             throw new Error(data.detail || `HTTP Error ${response.status}`);
         }
@@ -45,13 +53,14 @@ async function uploadFile(event) {
             eventStatus.classList.add("hidden")
             }, 6000);
 
-        if(data.success === true){
-            const documentParagraph = document.createElement('p')
-            documentParagraph.textContent = data.document_id
-            uploadedDocuments.appendChild(documentParagraph)
-        }
+        
+        // if file upload is successful, the document id returned is pushed into the docIds Array(parsed from documentIdList)
+        docIds.push(data.document_id)
+        console.log(docIds)
 
-        // console.log(data)
+        documentsUploaded()
+        
+
         loadMessages(data.chat)
         return data
     } catch (error) {
@@ -59,7 +68,6 @@ async function uploadFile(event) {
         throw error
     }
     finally {
-        
         uploadBtn.disabled = false
     }
 }
@@ -88,11 +96,11 @@ async function loadMessages(messages) {
         const chatProfile = document.querySelector('#chat-profile')
         chatProfile.textContent = message.sender
 
-        if (message.date && message.date !== currentDate) {
-            currentDate = message.date
+        if (message.message_date && message.message_date !== currentDate) {
+            currentDate = message.message_date
             const dateDivider = document.createElement('div')
             dateDivider.className = 'sticky top-0 z-10 self-center rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-[#68766e] shadow-sm'
-            dateDivider.textContent = message.date
+            dateDivider.textContent = message.message_date
             fragment.append(dateDivider)
         }
 
@@ -116,7 +124,7 @@ async function loadMessages(messages) {
 
         const messageTime = document.createElement('p')
         messageTime.className = 'mt-1 text-right text-[10px] text-[#718078]'
-        messageTime.textContent = message.time ? message.time.replace(/:\d{2}(?=\s)/, '') : ''
+        messageTime.textContent = message.message_time ? message.message_time.replace(/:\d{2}(?=\s)/, '') : ''
 
         bubble.append(messageText, messageTime)
         messageRow.append(bubble)
@@ -128,22 +136,50 @@ async function loadMessages(messages) {
 }
 
 
-// Shows the list if all of the documents that have been uploaded by the current session
+// Shows the list if all of the documents that have been uploaded by the current session, runs when the page is loaded or an upload is made
 async function documentsUploaded(){
-const docIdsElement = document.querySelector("#document-id-list");
 
-docIdsElement.classList.add("hidden");
+    documentIdList.classList.add("hidden")  // hides the document id list returned from backend
 
-const docIds = JSON.parse(docIdsElement.textContent);
+    // cleared out to avoid appending on top of old data
+    uploadedDocuments.replaceChildren()
 
-const documentIdList = docIds.map(doc => doc.documents_id);
+    docIds.forEach(docID =>{
+        const documentParagraph = document.createElement('p')
+        documentParagraph.textContent = docID
+        uploadedDocuments.append(documentParagraph)
 
-documentIdList.forEach(docID =>{
-    const documentParagraph = document.createElement('p')
-    documentParagraph.append(docID)
-    uploadedDocuments.append(documentParagraph)
+        // each document returns the messages with that id
+        documentParagraph.addEventListener('click', ()=>{
+            getMessages(docID)
+        })
+
+
 })
-// console.log(documentIdList);
 }
+
 documentsUploaded()
 
+
+// gets messages by session and document ID and displlays it
+async function getMessages(docId){
+    try {
+        const response = await fetch (`${BASE_URL}/document/${docId}/messages`)
+        
+        const data = await response.json()
+
+        if(!response.ok){
+            throw new Error(data.detail || `HTTP Error ${response.status}`)
+        }
+
+        console.log(data)
+        loadMessages(data)
+        return data
+
+    } catch (error) {
+        console.error();
+        throw error
+    }
+
+    
+}
