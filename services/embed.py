@@ -59,15 +59,21 @@ def embed_chunks(chunks_to_embed : list[dict]):
     # a list of sorted Embeddings() onbjects
     embeddings = sorted(response.data, key=lambda item : item.index)
 
-    with psycopg.connect(database_url, row_factory=dict_row) as conn:
+    with psycopg.connect(database_url) as conn:
         register_vector(conn)
+        embedding_records = [(
+            chunk["document_id"], 
+            chunk["chunk_id"], 
+            embedding.embedding, 
+            chunk["messages"]
+        ) for chunk, embedding in zip(chunks_to_embed, embeddings)]
 
-        for chunk, embedding in zip(chunks_to_embed, embeddings):
+        
             
-            conn.execute("""
+        conn.cursor().executemany("""
             INSERT INTO message_chunks(document_id, chunk_id, embeddings, messages)
             VALUES (%s, %s, %s, %s)
-        """, params=(chunk["document_id"], chunk["chunk_id"], embedding.embedding, chunk["messages"]))
+        """, params_seq=embedding_records)
 
         
 
