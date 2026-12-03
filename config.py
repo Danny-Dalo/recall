@@ -26,15 +26,20 @@ logger = logging.getLogger(__name__)
 
 
 @contextmanager
-def log_process(process_name, **context):
+def log_process(process_name, *, logger=None, **context):
     """Log when a major process starts and how long it takes, including failures."""
+
     started_at = perf_counter()
-    logger.info(f"\n{process_name} started | {context}")
+    logger.info(f"{process_name} started | {context}")
 
     try:
         yield
     except Exception:
-        logger.exception(f"{process_name} failed after {perf_counter() - started_at:.3f} seconds | {context}")
+        logger.exception(
+            f"{process_name} failed after {perf_counter() - started_at:.3f} seconds | {context}"
+        )
         raise
     else:
-        logger.info(f"{process_name} completed in {perf_counter() - started_at:.3f} seconds | {context}")
+        logger.info(
+            f"{process_name} completed in {perf_counter() - started_at:.3f} seconds | {context}"
+        )

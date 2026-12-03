@@ -1,4 +1,5 @@
 import re
+import logging
 
 
 from datetime import datetime
@@ -21,6 +22,8 @@ client = OpenAI()
 upload_router = APIRouter()
 database_url = settings.database_url
 
+logger = logging.getLogger(__name__)
+
 
 
 
@@ -32,7 +35,7 @@ async def upload_file(
     session_id : str = Cookie(default=None)):   # retrieves browser saved cookie
 
     filename = file.filename if file else None
-    with log_process("upload request", filename=filename):
+    with log_process("upload request", logger=logger, filename=filename):
         if not file:
             raise HTTPException(
                 status_code=404,
@@ -44,7 +47,7 @@ async def upload_file(
                 detail="Invalid file type"
             )
 
-        with log_process("read and parse uploaded chat", filename=filename):
+        with log_process("read and parse uploaded chat", logger=logger, filename=filename):
             try:
                 read_file = await file.read()
                 chat_string = read_file.decode("utf-8") # decode bytes to regular string
@@ -77,7 +80,7 @@ async def upload_file(
 
 
 
-        with log_process("save uploaded chat to database", filename=filename, message_count=len(chat)):
+        with log_process("save uploaded chat to database", logger=logger, filename=filename, message_count=len(chat)):
             with psycopg.connect(database_url, row_factory=dict_row) as conn:
                 workspace_session = conn.execute("""
                 SELECT * FROM workspace
@@ -119,7 +122,7 @@ async def upload_file(
                     VALUES (%s, %s, %s, %s, %s, %s, %s)
                     """, params_seq = message_records)
 
-        with log_process("chunk uploaded chat", document_id=db_document_id, message_count=len(chat)):
+        with log_process("chunk uploaded chat", logger=logger, document_id=db_document_id, message_count=len(chat)):
             chunks_to_embed = chunk_chat(
                 session_id=db_session_id,
                 document_id=db_document_id,
@@ -127,7 +130,7 @@ async def upload_file(
             )
 
 
-        with log_process("create and save embeddings", document_id=db_document_id, chunk_count=len(chunks_to_embed)):
+        with log_process("create and save embeddings", logger=logger, document_id=db_document_id, chunk_count=len(chunks_to_embed)):
             embed_chunks(chunks_to_embed)
 
         return {

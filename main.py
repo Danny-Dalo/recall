@@ -4,6 +4,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 
 import secrets
+import logging
 
 import psycopg
 from psycopg.rows import dict_row   # tells database to return queries as dictionaries
@@ -14,6 +15,7 @@ from config import settings, log_process
 
 from routes import upload, search
 
+logger = logging.getLogger(__name__)
 
 client = OpenAI()
 database_url = settings.database_url
@@ -38,7 +40,7 @@ def home(request : Request) -> HTMLResponse:
         if not session_id:
             session_id = secrets.token_urlsafe(32)
 
-        with log_process("load home page data"):
+        with log_process("load home page data", logger=logger):
             with psycopg.connect(database_url, row_factory=dict_row) as conn:
                 conn.execute("""
                     INSERT INTO workspace(session_id)
@@ -78,7 +80,7 @@ def home(request : Request) -> HTMLResponse:
 @app.get("/document/{doc_id}/messages")
 def get_messages(doc_id: int, session_id: str = Cookie(default=None)):
 
-    with log_process("load document messages", document_id=doc_id):
+    with log_process("load document messages", logger=logger):
         with psycopg.connect(database_url, row_factory=dict_row) as conn:
             # First, check whether the document belongs to this session
             document = conn.execute("""
