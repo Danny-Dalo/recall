@@ -4,14 +4,16 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 
 import secrets
+
 import psycopg
 from psycopg.rows import dict_row   # tells database to return queries as dictionaries
 
 
 from openai import OpenAI
-from config import settings
+from config import settings, log_process
 
 from routes import upload, search
+
 
 client = OpenAI()
 database_url = settings.database_url
@@ -31,49 +33,44 @@ templates = Jinja2Templates(directory="templates")
 
 @app.get("/")
 def home(request : Request) -> HTMLResponse:
+        session_id = request.cookies.get("session_id") # has to match name of the set cookie
 
-    
-    session_id = request.cookies.get("session_id") # has to match name of the set cookie
+        if not session_id:
+            session_id = secrets.token_urlsafe(32)
 
+        with log_process("load home page data"):
+            with psycopg.connect(database_url, row_factory=dict_row) as conn:
+                conn.execute("""
+                    INSERT INTO workspace(session_id)
+                    VALUES (%s)
+                    ON CONFLICT(session_id)
+                    DO NOTHING
+                """, params=(session_id,))
 
-    if not session_id:
-        session_id = secrets.token_urlsafe(32)
+                document_id_list = conn.execute("""
+                    SELECT id AS documents_id
+                    FROM chat_documents
+                    WHERE session_id = %s
+                """, params = (session_id,))
 
+                response = templates.TemplateResponse(
+                    request=request,
+                    name="main.html",
+                    context = {
+                        "request" : request,
+                        
+                        # document ids is given to the frontend
+                        "document_id_list" : document_id_list.fetchall()
+                    }
+                )
 
+                response.set_cookie(
+                    key = "session_id",
+                    value = session_id,
+                    httponly=True
+                )
 
-    with psycopg.connect(database_url, row_factory=dict_row) as conn:
-        conn.execute("""
-            INSERT INTO workspace(session_id)
-            VALUES (%s)
-            ON CONFLICT(session_id)
-            DO NOTHING
-        """, params=(session_id,))
-
-        document_id_list = conn.execute("""
-            SELECT id AS documents_id
-            FROM chat_documents
-            WHERE session_id = %s
-        """, params = (session_id,))
-
-
-
-        response = templates.TemplateResponse(
-            request=request,
-            name="main.html",
-            context = {
-                "request" : request,
-                "document_id_list" : document_id_list.fetchall()
-            }
-        )
-        
-        response.set_cookie(
-            key = "session_id",
-            value = session_id,
-            httponly=True
-        )
-
-
-    return response
+        return response
 
 
 
@@ -81,28 +78,28 @@ def home(request : Request) -> HTMLResponse:
 @app.get("/document/{doc_id}/messages")
 def get_messages(doc_id: int, session_id: str = Cookie(default=None)):
 
-    with psycopg.connect(database_url, row_factory=dict_row) as conn:
+    with log_process("load document messages", document_id=doc_id):
+        with psycopg.connect(database_url, row_factory=dict_row) as conn:
+            # First, check whether the document belongs to this session
+            document = conn.execute("""
+                SELECT id
+                FROM chat_documents
+                WHERE id = %s
+                AND session_id = %s
+            """, (doc_id, session_id)).fetchone()
 
-        # First, check whether the document belongs to this session
-        document = conn.execute("""
-            SELECT id
-            FROM chat_documents
-            WHERE id = %s
-            AND session_id = %s
-        """, (doc_id, session_id)).fetchone()
+            if not document:
+                raise HTTPException(
+                    status_code = 404,
+                    detail = "Document not found for this session"
+                )
 
-        if not document:
-            raise HTTPException(
-                status_code = 404,
-                detail = "Document not found for this session"
-            )
+            # Then fetch its messages
+            document_messages = conn.execute("""
+                SELECT document_id, message_id, date_time, message_date, message_time, sender, message
+                FROM chat_messages
+                WHERE document_id = %s
+            """, (doc_id,)).fetchall()
 
-        # Then fetch its messages
-        document_messages = conn.execute("""
-            SELECT document_id, message_id, date_time, message_date, message_time, sender, message
-            FROM chat_messages
-            WHERE document_id = %s
-        """, (doc_id,)).fetchall()
-
-        return document_messages
+            return document_messages
 
