@@ -81,46 +81,52 @@ async def upload_file(
 
 
         with log_process("save uploaded chat to database", logger=logger, filename=filename, message_count=len(chat)):
-            with psycopg.connect(database_url, row_factory=dict_row) as conn:
-                workspace_session = conn.execute("""
-                SELECT * FROM workspace
-                WHERE session_id = %s
-                """, (session_id,)).fetchall()
+            with log_process("UPLOAD CONNECTION SETUP"):
+                with psycopg.connect(database_url, row_factory=dict_row) as conn:
+                    with log_process("Workspace identification check"):
+                        workspace_session = conn.execute("""
+                        SELECT * FROM workspace
+                        WHERE session_id = %s
+                        """, (session_id,)).fetchall()
 
-                if not workspace_session:
-                    raise HTTPException(
-                        status_code=404,
-                        detail="Session not found"
-                    )
+                    with log_process("Workspace Lookup"):
+                        if not workspace_session:
+                            raise HTTPException(
+                                status_code=404,
+                                detail="Session not found"
+                            )
 
-                cursor = conn.execute("""
-                        WITH new_document as (
-                        INSERT INTO chat_documents(session_id, filename)
-                        VALUES(%s, %s)
-                        RETURNING id, session_id
-                        )
-                        SELECT id, session_id FROM new_document
-                    """, params = (session_id, file.filename,)).fetchone()
+                    with log_process("Upload document INSERT"):
+                        cursor = conn.execute("""
+                                WITH new_document as (
+                                INSERT INTO chat_documents(session_id, filename)
+                                VALUES(%s, %s)
+                                RETURNING id, session_id
+                                )
+                                SELECT id, session_id FROM new_document
+                            """, params = (session_id, file.filename,)).fetchone()
 
-                db_document_id = cursor["id"]
-                db_session_id = cursor["session_id"]
+                    db_document_id = cursor["id"]
+                    db_session_id = cursor["session_id"]
 
-                message_records = [(
-                        db_document_id,
-                        chat_message["message_id"],
-                        chat_message["date_time"],
-                        chat_message["message_date"],
-                        chat_message["message_time"],
-                        chat_message["sender"],
-                        chat_message["message"]
-                    ) for chat_message in chat]
+                    message_records = [(
+                            db_document_id,
+                            chat_message["message_id"],
+                            chat_message["date_time"],
+                            chat_message["message_date"],
+                            chat_message["message_time"],
+                            chat_message["sender"],
+                            chat_message["message"]
+                        ) for chat_message in chat]
 
-                conn.cursor().executemany("""
-                    INSERT INTO chat_messages(
-                    document_id, message_id,
-                    date_time, message_date, message_time, sender, message)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    """, params_seq = message_records)
+
+                    with log_process("Chat Messages INSERT"):
+                        conn.cursor().executemany("""
+                            INSERT INTO chat_messages(
+                            document_id, message_id,
+                            date_time, message_date, message_time, sender, message)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s)
+                            """, params_seq = message_records)
 
         with log_process("chunk uploaded chat", logger=logger, document_id=db_document_id, message_count=len(chat)):
             chunks_to_embed = chunk_chat(
