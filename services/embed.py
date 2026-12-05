@@ -1,8 +1,7 @@
 import psycopg
-from psycopg.rows import dict_row   # tells database to return queries as dictionaries
 from pgvector.psycopg import register_vector
-
-
+import numpy as np
+import json, time
 from openai import OpenAI
 from config import settings
 
@@ -44,19 +43,30 @@ def chunk_chat(session_id : str,
 
 
 
+
+
+
+
+
+
+
 """Takes is document id and chunks to be embedded from the upload endpoint"""
 def embed_chunks(chunks_to_embed : list[dict]):
     if not chunks_to_embed:
         return []
 
+    start = time.perf_counter()
     message_chunks = ["\n".join(data["messages"]) for data in chunks_to_embed]
+    end = time.perf_counter()
+    print(f"\nJoin message chunks completed in {end - start} seconds")
+
     all_message_embeddings = []
 
     batch_size = 2048
 
+    start = time.perf_counter()
     for i in range(0, len(message_chunks), batch_size):
         chunks = message_chunks[i:i + batch_size]
-
 
         response = client.embeddings.create(
                 model="text-embedding-3-small",
@@ -67,25 +77,41 @@ def embed_chunks(chunks_to_embed : list[dict]):
         embeddings = sorted(response.data, key=lambda item : item.index)
 
         all_message_embeddings.extend(item.embedding for item in embeddings)
+    end = time.perf_counter()
+    print(f"\nEmbed chunks completed in {end - start} seconds")
 
-
+    connect_db_start = time.perf_counter()
     with psycopg.connect(database_url) as conn:
         register_vector(conn)
-        embedding_records = [(
-            chunk["document_id"], 
-            chunk["chunk_id"], 
-            embedding, 
-            chunk["messages"]
-        ) for chunk, embedding in zip(chunks_to_embed, all_message_embeddings)]
+        connect_db_end = time.perf_counter()
+        print(f"\n Connection to DB finished in {connect_db_end - connect_db_start} seconds")
 
-        
+        start = time.perf_counter()
+        with conn.cursor().copy(
+            """COPY message_chunks(document_id, chunk_id, embeddings, messages)
+            FROM STDIN(FORMAT BINARY)"""
+        ) as copy:
+            end = time.perf_counter()
+            print(f"\nCOPY from STDIN finished in {end - start} seconds")
+                
+            copy.set_types(["int4", "int4", "vector", "text"])
+
+            start = time.perf_counter()
+            for chunk, embedding in zip(chunks_to_embed, all_message_embeddings):
+                copy.write_row((
+                    chunk["document_id"], 
+                    chunk["chunk_id"], 
+                    np.array(embedding, dtype=np.float32), 
+                    json.dumps(chunk["messages"])
+                ))
+            end = time.perf_counter()
+
+            print(f"\nCOPY write row finished in {end - start} seconds")
+
             
-        conn.cursor().executemany("""
-            INSERT INTO message_chunks(document_id, chunk_id, embeddings, messages)
-            VALUES (%s, %s, %s, %s)
-        """, params_seq=embedding_records)
 
-        
+            
+
 
 
 
