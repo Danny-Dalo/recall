@@ -50,23 +50,33 @@ def embed_chunks(chunks_to_embed : list[dict]):
         return []
 
     message_chunks = ["\n".join(data["messages"]) for data in chunks_to_embed]
+    all_message_embeddings = []
 
-    response = client.embeddings.create(
-        model="text-embedding-3-small",
-        input = message_chunks
-    )
+    batch_size = 2048
 
-    # a list of sorted Embeddings() onbjects
-    embeddings = sorted(response.data, key=lambda item : item.index)
+    for i in range(0, len(message_chunks), batch_size):
+        chunks = message_chunks[i:i + batch_size]
+
+
+        response = client.embeddings.create(
+                model="text-embedding-3-small",
+                input = chunks
+            )# returns a list of multiple embedding lists
+
+        # a list of sorted Embeddings() onbjects
+        embeddings = sorted(response.data, key=lambda item : item.index)
+
+        all_message_embeddings.extend(item.embedding for item in embeddings)
+
 
     with psycopg.connect(database_url) as conn:
         register_vector(conn)
         embedding_records = [(
             chunk["document_id"], 
             chunk["chunk_id"], 
-            embedding.embedding, 
+            embedding, 
             chunk["messages"]
-        ) for chunk, embedding in zip(chunks_to_embed, embeddings)]
+        ) for chunk, embedding in zip(chunks_to_embed, all_message_embeddings)]
 
         
             
