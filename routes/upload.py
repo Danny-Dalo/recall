@@ -29,6 +29,15 @@ logger = logging.getLogger(__name__)
 
 
 chat_pattern = r"\[(\d+/\d+/\d+), (\d+:\d+:\d+ [AP]M)\] (.*?): (.*?)(?=\n\[|\Z)"
+patterns_to_skip = [
+    "<sticker omitted>",
+    "<image omitted>",
+    "This message was deleted",
+    "You deleted this message",
+    "<voice message omitted>",
+    "<video omitted>",
+    "<unknown message>"
+]
 
 
 @upload_router.post("/upload", status_code = status.HTTP_201_CREATED)
@@ -54,7 +63,12 @@ async def upload_file(
 
             read_file = await file.read()
             chat_string = read_file.decode("utf-8") # decode bytes to regular string
-            
+
+            # replaced non text messages with whitespace
+            for item in patterns_to_skip:
+                if item in chat_string:
+                    chat_string = chat_string.replace(item, "")
+
         except UnicodeDecodeError:
             raise HTTPException(
                 status_code=422,

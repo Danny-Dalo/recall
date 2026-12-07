@@ -56,7 +56,7 @@ async function uploadFile(event) {
         
         // if file upload is successful, the document id returned is pushed into the docIds Array(parsed from documentIdList)
         docIds.push(data.document_id)
-        console.log(docIds)
+        // console.log(docIds)
 
         documentsUploaded()
         
@@ -96,6 +96,7 @@ async function loadMessages(messages) {
         const chatProfile = document.querySelector('#chat-profile')
         chatProfile.textContent = message.sender
 
+
         if (message.message_date && message.message_date !== currentDate) {
             currentDate = message.message_date
             const dateDivider = document.createElement('div')
@@ -129,7 +130,18 @@ async function loadMessages(messages) {
         bubble.append(messageText, messageTime)
         messageRow.append(bubble)
         fragment.append(messageRow)
+
+        
+        if (!messageText.textContent || messageText.textContent.length === 0) {
+            messageRow.classList.add("hidden")
+        }
+        
+          
+
+        
     })
+
+    
 
     chatMessages.append(fragment)
     chatMessages.scrollTop = chatMessages.scrollHeight
@@ -172,7 +184,7 @@ async function getMessages(docId){
             throw new Error(data.detail || `HTTP Error ${response.status}`)
         }
 
-        console.log(data)
+        // console.log(data)
         loadMessages(data)
         return data
 
