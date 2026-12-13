@@ -96,7 +96,7 @@ def get_messages(doc_id: int, session_id: str = Cookie(default=None)):
                     detail = "Document not found for this session"
                 )
 
-            # Then fetch its messages
+            # Then fetch its messages (returns list of dict)
             document_messages = conn.execute("""
                 SELECT document_id, message_id, date_time, message_date, message_time, sender, message
                 FROM chat_messages

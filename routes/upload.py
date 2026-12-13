@@ -177,7 +177,6 @@ async def upload_file(
 
 
         background_task.add_task(embed_chunks, chunks_to_embed)
-        # embed_chunks(chunks_to_embed)
 
         return {
             "success" : True,
