@@ -6,6 +6,8 @@
     <title>Recall — Chat preview</title>
 
     <link rel="stylesheet" href="{{ url_for('static', path='/css/output.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
 </head>
 <body class="min-h-screen bg-[#f4f7f4] px-4 py-8 text-[#17211b] sm:px-6">
     <main class="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -24,8 +26,36 @@
         </section>
 
         <section class="overflow-hidden rounded-2xl border border-[#dce7df] bg-[#efe9df] shadow-sm" aria-label="Uploaded chat messages">
-            <div class="border-b border-[#dce7df] bg-white px-5 py-4">
-                <h2 class="text-sm font-semibold text-[#263a30]" id="chat-profile">Messages</h2>
+            <div class="flex items-center justify-between gap-4 border-b border-[#dce7df] bg-white px-5 py-4">
+                <h2 class="shrink-0 text-sm font-semibold text-[#263a30]" id="chat-profile">Messages</h2>
+
+<form class="ml-auto flex w-full max-w-sm items-center gap-2" id="search-form">
+    <label for="search-input" class="sr-only">Search</label>
+
+    <div class="relative w-full">
+
+        <input
+            type="text"
+            id="search-input"
+            class="block w-full p-2.5 pl-5 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500"
+            placeholder="Find messages, topics, conversations..."
+            required
+        />
+    </div>
+
+    <button type="submit"
+        class="flex items-center justify-center w-10 h-10 text-white bg-[#189275] rounded-lg hover:bg-[#116d57] focus:ring-4 shrink-0">
+        <svg class="w-5 h-5" aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none" viewBox="0 0 24 24">
+            <path stroke="currentColor" stroke-linecap="round"
+                stroke-width="2"
+                d="m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"/>
+        </svg>
+        <span class="sr-only">Search</span>
+    </button>
+</form>
+
             </div>
             <div id="chat-messages" class="flex max-h-[70vh] min-h-72 flex-col gap-3 overflow-y-auto bg-[#efe9df] p-4 sm:p-6" aria-live="polite" aria-relevant="additions text">
                 <p id="chat-empty" class="m-auto max-w-xs text-center text-sm leading-6 text-[#78867d]">Your uploaded chat will appear here.</p>
@@ -38,12 +68,14 @@
             {{ document_id_list | tojson }}
             </div>
         </div>
-        
+
     </main>
 
 
     <script type="module" src="{{ url_for('static', path='/js/upload.js') }}"></script>
     <script type="module" src="{{ url_for('static', path='/js/search.js') }}"></script>
+
+
 
 </body>
 </html>
