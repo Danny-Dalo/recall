@@ -1,4 +1,4 @@
-import { loadMessages, getMessages, BASE_URL, eventStatus } from "./main.js";
+import { displayChat, getMessages, BASE_URL, eventStatus } from "./main.js";
 
 
 const uploadForm = document.querySelector('#upload-form')
@@ -57,8 +57,8 @@ async function uploadFile(event) {
 
         documentsUploaded()
         
-
-        loadMessages(data.chat)
+        // display uses the newly uploaded doc id and shows the messeges onscreen
+        displayChat(data.document_id, data.chat)
         return data
     } catch (error) {
         eventStatus.textContent = `Error: ${error.message}`
