@@ -3,11 +3,29 @@ export const BASE_URL = "http://127.0.0.1:8000"
 export const eventStatus = document.querySelector("#status")
 eventStatus.classList.add("hidden")
 
-// uploadForm.addEventListener('submit', uploadFile)
 
 
 
-const chatMessages = document.querySelector('#chat-messages')
+
+export let messageText
+export let chatMessages = document.querySelector('#chat-messages')
+// current document id the search function is concerned with
+let activeDocumentId = null
+
+export function getActiveDocumentId() {
+    return activeDocumentId
+}
+
+// responsible for passing messeges in to get loaded and shows on the screen
+export function displayChat(documentId, messages) {
+    activeDocumentId = documentId
+    loadMessages(messages)
+}
+
+
+
+
+
 export async function loadMessages(messages) {
     chatMessages.replaceChildren()
 
@@ -49,8 +67,9 @@ export async function loadMessages(messages) {
             bubble.append(sender)
         }
 
-        const messageText = document.createElement('p')
+        messageText = document.createElement('p')
         messageText.className = 'whitespace-pre-wrap break-words text-sm leading-5 text-[#26332b]'
+        messageText.id = 'chat-text'
         messageText.textContent = message.message ?? ''
 
         const messageTime = document.createElement('p')
@@ -66,11 +85,11 @@ export async function loadMessages(messages) {
             messageRow.classList.add("hidden")
         }
         
-          
+        
+       
 
         
     })
-
     
 
     chatMessages.append(fragment)
@@ -80,8 +99,24 @@ export async function loadMessages(messages) {
 
 
 
+// this gives the current chat messeges that are in display, depending on when the function is called it may be empty
+// its value depends on the current HTML shown on page and changes with it
+export function getChatMessages(){
+    return document.querySelector("#chat-messages")
+}
+// getChatMessages()
 
-// gets messages by session and document ID and displlays it
+chatMessages = document.querySelector("#chat-messages")
+
+
+
+
+
+
+
+
+// gets all messages by session and document ID and displays it in the document fragment
+// This function is called when any of the document IDs onscreen are clicked
 export async function getMessages(docId){
     try {
         const response = await fetch (`${BASE_URL}/document/${docId}/messages`)
@@ -93,7 +128,7 @@ export async function getMessages(docId){
         }
 
         // console.log(data)
-        loadMessages(data)
+        displayChat(docId, data)
         return data
 
     } catch (error) {
@@ -103,3 +138,8 @@ export async function getMessages(docId){
 
     
 }
+
+
+
+
+
