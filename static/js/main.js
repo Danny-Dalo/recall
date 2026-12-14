@@ -6,7 +6,6 @@ eventStatus.classList.add("hidden")
 
 
 
-
 export let messageText
 export let chatMessages = document.querySelector('#chat-messages')
 // current document id the search function is concerned with

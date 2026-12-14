@@ -1,11 +1,27 @@
-import { BASE_URL, eventStatus, chatMessages } from "./main.js"
+import { BASE_URL, eventStatus, chatMessages, getActiveDocumentId } from "./main.js"
 
 const searchForm = document.querySelector("#search-form")
 const searchInput = document.querySelector("#search-input")
 
-// searchForm.addEventListener("sumbit", ()=>{
-//     searchResults()
-// })
+
+
+searchForm.addEventListener("submit", async (event)=>{
+    event.preventDefault()
+
+    const activeDocumentId = getActiveDocumentId()
+    
+
+    if (activeDocumentId === null) {
+        eventStatus.classList.remove("hidden")
+        eventStatus.textContent = "Upload or select a chat before searching."
+        return
+    }
+
+    const query = searchInput.value.trim()
+    if(!query){ return }
+
+    searchResults(activeDocumentId, query)
+})
 
 
 async function searchResults(docID, query){
