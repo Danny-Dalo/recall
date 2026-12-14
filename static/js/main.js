@@ -1,4 +1,4 @@
-export const BASE_URL = "http://127.0.0.1:8000"
+export const BASE_URL = window.location.origin  // points to URL
 
 export const eventStatus = document.querySelector("#status")
 eventStatus.classList.add("hidden")
