@@ -37,7 +37,7 @@ def chunk_chat(session_id : str,
             "document_id" : document_id,
             "chunk_id": index,
             "messages": chunk,
-            # "message_id_list": list(range(chunk_slice, chunk_slice + len(chunk)))
+            "message_ids": list(range(chunk_slice, chunk_slice + len(chunk)))
         })
 
 
@@ -98,14 +98,14 @@ def embed_chunks(chunks_to_embed : list[dict]):
 
         start = perf_counter() #   ==========================================
         with conn.cursor().copy(
-            """COPY message_chunks(document_id, chunk_id, embeddings, messages)
+            """COPY message_chunks(document_id, chunk_id, embeddings, message_ids, messages)
             FROM STDIN(FORMAT BINARY)"""
         ) as copy:
             end = perf_counter()
             logger.info(f"\nCOPY from STDIN finished in {end - start} seconds") #   ==========================================
 
             # consider halfvector
-            copy.set_types(["int4", "int4", "vector", "text"])
+            copy.set_types(["int4", "int4", "vector", "int4[]", "text"])
 
             start = perf_counter() #   ==========================================
             for chunk, embedding in zip(chunks_to_embed, all_message_embeddings):
@@ -113,6 +113,7 @@ def embed_chunks(chunks_to_embed : list[dict]):
                     chunk["document_id"], 
                     chunk["chunk_id"], 
                     np.array(embedding, dtype=np.float32), 
+                    chunk["message_ids"],
                     json.dumps(chunk["messages"])
                 ))
             end = perf_counter()   #   ==========================================
