@@ -7,6 +7,7 @@ eventStatus.classList.add("hidden")
 
 
 export let messageText
+export let messageId
 export let chatMessages = document.querySelector('#chat-messages')
 // current document id the search function is concerned with
 let activeDocumentId = null
@@ -40,6 +41,7 @@ export async function loadMessages(messages) {
     let currentDate = null
 
     messages.forEach(message => {
+        messageId = message.message_id
         const chatProfile = document.querySelector('#chat-profile')
         chatProfile.textContent = message.sender
 
@@ -75,7 +77,7 @@ export async function loadMessages(messages) {
         messageTime.className = 'mt-1 text-right text-[10px] text-[#718078]'
         messageTime.textContent = message.message_time ? message.message_time.replace(/:\d{2}(?=\s)/, '') : ''
 
-        bubble.append(messageText, messageTime)
+        bubble.append(messageText, messageTime, messageId)
         messageRow.append(bubble)
         fragment.append(messageRow)
 

@@ -59,6 +59,8 @@ async function uploadFile(event) {
         
         // display uses the newly uploaded doc id and shows the messeges onscreen
         displayChat(data.document_id, data.chat)
+        console.log(data)
+        
         return data
     } catch (error) {
         eventStatus.textContent = `Error: ${error.message}`
