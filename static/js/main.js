@@ -59,6 +59,7 @@ export async function loadMessages(messages) {
         messageRow.className = `flex w-full ${isOwnMessage ? 'justify-end' : 'justify-start'}`
 
         const bubble = document.createElement('article')
+        bubble.dataset.messageId = String(message.message_id)
         bubble.className = `max-w-[88%] rounded-2xl px-3.5 py-2 shadow-sm sm:max-w-[75%] ${isOwnMessage ? 'rounded-br-md bg-[#d9fdd3]' : 'rounded-bl-md bg-white'}`
 
         if (!isOwnMessage && message.sender) {
@@ -77,7 +78,7 @@ export async function loadMessages(messages) {
         messageTime.className = 'mt-1 text-right text-[10px] text-[#718078]'
         messageTime.textContent = message.message_time ? message.message_time.replace(/:\d{2}(?=\s)/, '') : ''
 
-        bubble.append(messageText, messageTime, messageId)
+        bubble.append(messageText, messageTime)
         messageRow.append(bubble)
         fragment.append(messageRow)
 
