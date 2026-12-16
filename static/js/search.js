@@ -43,9 +43,6 @@ async function searchResults(docID, query){
             if(!response.ok){
                 throw new Error(results.detail || `HTTP Error ${response.status}`)
             }
-
-            
-
         }
 
      catch (error) {

@@ -20,7 +20,7 @@ def semantic_search(embedded_query, document_id) -> list[dict]:
         # cosine distance range (0 to 2).   cosine similarity range (-1 to 1)
         semantic_search_result = conn.execute("""
         WITH similarity_scores AS(
-                SELECT document_id, chunk_id, messages, 1 - (%s::vector <=> embeddings) as similarity
+                SELECT document_id, chunk_id, message_ids, messages, 1 - (%s::vector <=> embeddings) as similarity
                 FROM message_chunks
                 WHERE document_id = %s
                 )
@@ -39,7 +39,7 @@ def keyword_search(query, document_id) -> list[dict]:
         # register_vector(register_vector)
 
         keyword_search_result = conn.execute("""
-            SELECT document_id, chunk_id, messages, ts_rank_cd(
+            SELECT document_id, chunk_id, message_ids, messages, ts_rank_cd(
                 messages_vector, tsquery
             ) AS keyword_score
 
@@ -71,6 +71,7 @@ def hybrid_search(query, document_id, rrf_k = 60):
         rrf_scores.append({
         #   "document_id" : result["document_id"],
           "chunk_id" : result["chunk_id"],
+          "message_ids" : result["message_ids"],
           "messages" : result["messages"],
           "semantic_score" : result["similarity"],
           "keyword_score" : 0,

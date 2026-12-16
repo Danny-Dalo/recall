@@ -41,7 +41,7 @@ async def search_message(
             AND id = %s
             )
 
-            SELECT document_id, chunk_id, messages FROM message_chunks
+            SELECT document_id, chunk_id, message_ids, messages FROM message_chunks
             WHERE document_id IN (SELECT id FROM search_document)
             """, params = (session_id,request.document_id)).fetchall()
 
@@ -69,7 +69,8 @@ async def search_message(
     # details we want to send the frontend
     result = [{
         "query" : result["query"], 
-        "document_id" : result["document_id"], 
+        "document_id" : result["document_id"],
+        "message_ids" : result["message_ids"],
         "result_messages" : result["messages"]} for result in search_results]
 
     return result
