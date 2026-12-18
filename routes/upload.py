@@ -46,72 +46,11 @@ async def upload_file(
     file : Annotated[UploadFile, File()] = None,
     session_id : str = Cookie(default=None)):   # retrieves browser saved cookie
 
-    filename = file.filename if file else None
-    with log_process("upload request", logger=logger, filename=filename):
-        if not file:
-            raise HTTPException(
-                status_code=404,
-                detail="No file uploaded"
-            )
-        if not file.filename.endswith(".txt"):
-            raise HTTPException(
-                status_code=415,
-                detail="Invalid file type"
-            )
-
-        try:
-
-            read_file = await file.read()
-            chat_string = read_file.decode("utf-8") # decode bytes to regular string
-
-            # replaced non text messages with whitespace
-            for item in patterns_to_skip:
-                if item in chat_string:
-                    chat_string = chat_string.replace(item, "")
-
-        except UnicodeDecodeError:
-            raise HTTPException(
-                status_code=422,
-                detail="Couldn't read file. Make sure to upload a valid WhatsApp chat export."
-            )
-        
-        # Returns a list of tuples that match the regex pattern
-        text_blocks = re.findall(chat_pattern, chat_string, re.DOTALL)
-
-        if not text_blocks:
-            raise HTTPException(
-                        status_code=422,
-                        detail="Couldn't read file. Make sure to upload a valid WhatsApp chat export."
-            )
-        
-        chat = []   # a list of dictionaries
-        keys = ["message_date", "message_time", "sender", "message"]    # matching the returned patterns
-
-        for index, text in enumerate(text_blocks):
-            message_details = dict(zip(keys, text))
-            message_details["message_id"] = index
-
-            parsed_date_time = datetime.strptime(
-                f"{message_details["message_date"]} {message_details["message_time"]}",
-                "%m/%d/%y %I:%M:%S %p",
-            )
-
-            # we need to set appropriate timezone for COPY to accept
-            message_details["date_time"] = parsed_date_time.replace(tzinfo=timezone.utc)
-            message_details["message_date"] = parsed_date_time.date()
-            message_details["message_time"] = parsed_date_time.time()
-
-        
-
-
-            chat.append(message_details)
-
-        
-
-
+        chat = await parse_file(file)
 
 
         start = perf_counter()
+        # inserts file details and chats into database
         with psycopg.connect(database_url, row_factory=dict_row) as conn:
             end = perf_counter()
             logger.info(f"\nUpload endpoint database connection completed in {end - start} seconds")
@@ -166,7 +105,7 @@ async def upload_file(
                     ))
 
             end = perf_counter()
-            print(f"\nINSERT into chat_messages completed in {end - start} seconds")
+
 
 
         chunks_to_embed = chunk_chat(
@@ -184,3 +123,58 @@ async def upload_file(
             "document_id" : db_document_id,
             "chat" : chat
         }
+
+
+
+
+
+
+
+
+
+
+async def parse_file(file: UploadFile) -> list[dict]:
+    if not file:
+        raise HTTPException(status_code=404, detail="No file uploaded")
+
+    if not file.filename.endswith(".txt"):
+        raise HTTPException(status_code=415, detail="Invalid file type")
+
+    try:
+        read_file = await file.read()
+        chat_string = read_file.decode("utf-8")
+
+        for item in patterns_to_skip:
+            chat_string = chat_string.replace(item, "")
+    except UnicodeDecodeError:
+        raise HTTPException(
+            status_code=422,
+            detail="Couldn't read file. Make sure to upload a valid WhatsApp chat export.",
+        )
+
+    text_blocks = re.findall(chat_pattern, chat_string, re.DOTALL)
+
+    if not text_blocks:
+        raise HTTPException(
+            status_code=422,
+            detail="Couldn't read file. Make sure to upload a valid WhatsApp chat export.",
+        )
+
+    chat = []
+    keys = ["message_date", "message_time", "sender", "message"]
+
+    for index, text in enumerate(text_blocks):
+        message_details = dict(zip(keys, text))
+        message_details["message_id"] = index
+
+        parsed_date_time = datetime.strptime(
+            f"{message_details['message_date']} {message_details['message_time']}",
+            "%m/%d/%y %I:%M:%S %p",
+        )
+
+        message_details["date_time"] = parsed_date_time.replace(tzinfo=timezone.utc)
+        message_details["message_date"] = parsed_date_time.date()
+        message_details["message_time"] = parsed_date_time.time()
+        chat.append(message_details)
+
+    return chat
