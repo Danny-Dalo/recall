@@ -159,6 +159,11 @@ patterns_to_skip = [
 ]
 
 
+group_chat_indicators = [
+    "you joined using this group's invite link",
+    "changed this group's settings"
+]
+
 async def parse_file(file: UploadFile) -> list[dict]:
     if not file:
         raise HTTPException(status_code=404, detail="No file uploaded")
@@ -170,6 +175,13 @@ async def parse_file(file: UploadFile) -> list[dict]:
         read_file = await file.read()
         chat_string = read_file.decode("utf-8")
 
+        for indicator in group_chat_indicators:
+            if indicator in chat_string.lower():
+                raise HTTPException(
+                    status_code=422,
+                    detail="Group chats not supported at this time."
+                )
+
         chat_string = re.sub(r"[\u200e\u200f\ufeff]", "", chat_string)
 
 
@@ -180,6 +192,12 @@ async def parse_file(file: UploadFile) -> list[dict]:
             status_code=422,
             detail="Couldn't read file. Make sure to upload a valid WhatsApp chat export.",
         )
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        logger.exception(f"Unexpected error while parsing WhatsApp chat. {e}")
 
     text_blocks = re.findall(chat_pattern, chat_string, re.DOTALL)
 

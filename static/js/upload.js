@@ -63,7 +63,7 @@ async function uploadFile(event) {
         
         return data
     } catch (error) {
-        eventStatus.textContent = `Error: ${error.message}`
+        eventStatus.textContent = error.message || "Oops. Something went wrong. Please try again."
         throw error
     }
     finally {
