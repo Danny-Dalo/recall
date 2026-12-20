@@ -28,18 +28,6 @@ logger = logging.getLogger(__name__)
 
 
 
-chat_pattern = r"\[(\d+/\d+/\d+), (\d+:\d+:\d+ [AP]M)\] (.*?): (.*?)(?=\n\[|\Z)"
-patterns_to_skip = [
-    "<sticker omitted>",
-    "<image omitted>",
-    "This message was deleted",
-    "You deleted this message",
-    "<voice message omitted>",
-    "<video omitted>",
-    "<unknown message>"
-]
-
-
 @upload_router.post("/upload", status_code = status.HTTP_201_CREATED)
 async def upload_file(
     background_task : BackgroundTasks,
@@ -133,6 +121,44 @@ async def upload_file(
 
 
 
+chat_pattern = (
+    r"\[(\d{1,2}/\d{1,2}/\d{2,4}), "
+    r"(\d{1,2}:\d{2}:\d{2}(?:\s[AP]M)?)\] "
+    r"(.*?): (.*?)(?=\n\[|\Z)"
+)
+
+patterns_to_skip = [
+    # Android media placeholders
+    "<sticker omitted>",
+    "<image omitted>",
+    "<voice message omitted>",
+    "<video omitted>",
+    "<video message omitted>",
+    "<document omitted>",
+    "<unknown message>",
+    "<album message>",
+    "<This message was edited>",
+    "[Forwarded]",
+
+    # Android system messages
+    "This message was deleted",
+    "You deleted this message",
+    "Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.",
+
+    # iOS media placeholders
+    "sticker omitted",
+    "image omitted",
+    "audio omitted",
+    "video omitted",
+
+    # iOS system messages
+    "Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them.",
+    "Missed voice call, Tap to call back",
+    "You turned on disappearing messages. New messages will disappear from this chat 24 hours after they're sent, except when kept. Tap to change.",
+    "turned off disappearing messages. Tap to change.",
+]
+
+
 async def parse_file(file: UploadFile) -> list[dict]:
     if not file:
         raise HTTPException(status_code=404, detail="No file uploaded")
@@ -143,6 +169,9 @@ async def parse_file(file: UploadFile) -> list[dict]:
     try:
         read_file = await file.read()
         chat_string = read_file.decode("utf-8")
+
+        chat_string = re.sub(r"[\u200e\u200f\ufeff]", "", chat_string)
+
 
         for item in patterns_to_skip:
             chat_string = chat_string.replace(item, "")
@@ -167,10 +196,21 @@ async def parse_file(file: UploadFile) -> list[dict]:
         message_details = dict(zip(keys, text))
         message_details["message_id"] = index
 
-        parsed_date_time = datetime.strptime(
-            f"{message_details['message_date']} {message_details['message_time']}",
-            "%m/%d/%y %I:%M:%S %p",
+        date_time_string = (
+        f"{message_details['message_date']} "
+        f"{message_details['message_time']}"
         )
+
+
+        if message_details["message_time"].strip().upper().endswith(("AM", "PM")):
+            datetime_format = "%m/%d/%y %I:%M:%S %p"
+        else:
+            datetime_format = "%d/%m/%Y %H:%M:%S"
+
+        parsed_date_time = datetime.strptime(
+        date_time_string,
+        datetime_format,
+    )
 
         message_details["date_time"] = parsed_date_time.replace(tzinfo=timezone.utc)
         message_details["message_date"] = parsed_date_time.date()
