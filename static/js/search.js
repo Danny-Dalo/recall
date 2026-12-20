@@ -2,6 +2,10 @@ import { BASE_URL, eventStatus, chatMessages, getActiveDocumentId } from "./main
 
 const searchForm = document.querySelector("#search-form")
 const searchInput = document.querySelector("#search-input")
+const searchButton = document.querySelector("#search-button")
+const searchIcon = document.querySelector("#search-icon")
+const searchSpinner = document.querySelector("#search-spinner")
+const searchButtonLabel = document.querySelector("#search-button-label")
 const resultNavigation = document.querySelector("#search-result-navigation")
 const previousResultButton = document.querySelector("#previous-search-result")
 const nextResultButton = document.querySelector("#next-search-result")
@@ -17,6 +21,7 @@ searchForm.addEventListener("submit", async (event)=>{
 
     const activeDocumentId = getActiveDocumentId()
     
+    
 
     if (activeDocumentId === null) {
         eventStatus.classList.remove("hidden")
@@ -27,8 +32,23 @@ searchForm.addEventListener("submit", async (event)=>{
     const query = searchInput.value.trim()
     if(!query){ return }
 
-    searchResults(activeDocumentId, query)
+    setSearchLoading(true)
+    try {
+        await searchResults(activeDocumentId, query)
+    } catch (error) {
+        // The error is shown in the status message by searchResults.
+    } finally {
+        setSearchLoading(false)
+    }
 })
+
+function setSearchLoading(isLoading) {
+    searchButton.disabled = isLoading
+    searchIcon.classList.toggle("hidden", isLoading)
+    searchSpinner.classList.toggle("hidden", !isLoading)
+    searchButtonLabel.textContent = isLoading ? "Searching..." : "Search"
+    searchButton.setAttribute("aria-label", isLoading ? "Searching" : "Search")
+}
 
 
 async function searchResults(docID, query){
@@ -65,7 +85,7 @@ async function searchResults(docID, query){
      catch (error) {
 
         eventStatus.textContent = `Error: ${error.message}`
-        throw error
+        return
     }
    
 }

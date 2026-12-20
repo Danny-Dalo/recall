@@ -83,8 +83,8 @@ export async function loadMessages(messages) {
         fragment.append(messageRow)
 
         
-        if (!messageText.textContent || messageText.textContent.length === 0) {
-            messageRow.classList.add("hidden")
+        if (!messageText.textContent.trim() || messageText.textContent.length === 0) {
+            messageRow.classList.add("hidden")            
         }
         
         
