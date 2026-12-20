@@ -11,7 +11,6 @@ client = OpenAI()
 database_url = settings.database_url
 
 
-pattern = r"\[(\d+/\d+/\d+), (\d+:\d+:\d+ [AP]M)\] (.*?): (.*?)(?=\n\[|\Z)"
 logger = logging.getLogger(__name__)
 
 
