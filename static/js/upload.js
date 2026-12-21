@@ -9,7 +9,7 @@ const uploadedDocuments = document.querySelector('#uploaded-documents')
 // JSON format plain text inside HTML tags
 const documentIdList = document.querySelector("#document-id-list");
 
-const docIds = JSON.parse(documentIdList.textContent).map(doc => doc.documents_id)  
+const documents = JSON.parse(documentIdList.textContent)
 
 
 async function uploadFile(event) {
@@ -51,15 +51,12 @@ async function uploadFile(event) {
             }, 6000);
 
         
-        // if file upload is successful, the document id returned is pushed into the docIds Array(parsed from documentIdList)
-        docIds.push(data.document_id)
-        // console.log(docIds)
+        documents.push({ document_id: data.document_id, filename: data.filename })
 
         documentsUploaded()
         
         // display uses the newly uploaded doc id and shows the messeges onscreen
         displayChat(data.document_id, data.chat)
-        console.log(data)
         
         return data
     } catch (error) {
@@ -87,9 +84,9 @@ async function documentsUploaded(){
     // cleared out to avoid appending on top of old data
     uploadedDocuments.replaceChildren()
 
-    docIds.forEach(docID =>{
+    documents.forEach(({ document_id: docID, filename }) =>{
         const documentParagraph = document.createElement('p')
-        documentParagraph.textContent = docID
+        documentParagraph.textContent = filename
         uploadedDocuments.append(documentParagraph)
 
         // each document returns the messages with that id

@@ -109,6 +109,7 @@ async def upload_file(
             "success" : True,
             "session_id" : db_session_id,
             "document_id" : db_document_id,
+            "filename" : file.filename,
             "chat" : chat
         }
 

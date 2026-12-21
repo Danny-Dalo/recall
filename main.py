@@ -49,8 +49,8 @@ def home(request : Request) -> HTMLResponse:
                     DO NOTHING
                 """, params=(session_id,))
 
-                document_id_list = conn.execute("""
-                    SELECT id AS documents_id
+                documents = conn.execute("""
+                    SELECT id AS document_id, filename
                     FROM chat_documents
                     WHERE session_id = %s
                 """, params = (session_id,))
@@ -61,8 +61,7 @@ def home(request : Request) -> HTMLResponse:
                     context = {
                         "request" : request,
                         
-                        # document ids is given to the frontend
-                        "document_id_list" : document_id_list.fetchall()
+                        "documents" : documents.fetchall()
                     }
                 )
 
