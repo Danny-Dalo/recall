@@ -214,6 +214,12 @@ async def parse_file(file: UploadFile) -> list[dict]:
         message_details = dict(zip(keys, text))
         message_details["message_id"] = index
 
+        # WhatsApp exports can contain sender records with no message body.
+        # Ignore those before either chat_messages or message_chunks are written.
+        message_details["message"] = message_details["message"].strip()
+        if not message_details["message"]:
+            continue
+
         date_time_string = (
         f"{message_details['message_date']} "
         f"{message_details['message_time']}"
@@ -229,6 +235,7 @@ async def parse_file(file: UploadFile) -> list[dict]:
         date_time_string,
         datetime_format,
     )
+
 
         message_details["date_time"] = parsed_date_time.replace(tzinfo=timezone.utc)
         message_details["message_date"] = parsed_date_time.date()
