@@ -9,7 +9,7 @@ You can try it out online [here](https://recall.fastapicloud.dev/).
 - Upload a WhatsApp chat export as a `.txt` file. Recall reads and saves its text messages.
 - Select an uploaded chat to view its messages in date order.
 - Search within the selected chat with a phrase or natural-language question. Recall combines keyword matching and semantic similarity to find relevant parts of the conversation, then shows the matching messages in the chat. Use the result controls to move between matches.
-- Chats are saved on the server and associated with a browser session. They appear again when you return with that same session; closing the browser, clearing or changing the session cookie will open up a new separate workspace.
+- Chats are saved on the server and associated with a browser session. They appear again when you return with that same session; closing the browser, clearing or changing the session cookie will open up a new separate workspace. Inactive sessions are deleted after 24hrs for added data security
 
 Sticker and media content (including images, audio, and video) is not displayed or searchable yet. Group chats are not currently supported.
 
