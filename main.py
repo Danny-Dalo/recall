@@ -3,7 +3,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 import secrets
 import logging
@@ -35,6 +35,8 @@ app.include_router(search.search_router)
 
 templates = Jinja2Templates(directory="templates")
 
+current_time = datetime.now(timezone.utc).replace(tzinfo=None)
+
 @app.get("/")
 def home(request : Request) -> HTMLResponse:
         session_id = request.cookies.get("session_id") # has to match name of the set cookie
@@ -50,7 +52,7 @@ def home(request : Request) -> HTMLResponse:
                     ON CONFLICT(session_id)
                     DO UPDATE SET
                         last_seen = EXCLUDED.last_seen
-                """, params=(session_id,datetime.now()))
+                """, params=(session_id, current_time,))
 
                 documents = conn.execute("""
                     SELECT id AS document_id, filename
@@ -63,7 +65,6 @@ def home(request : Request) -> HTMLResponse:
                     name="main.html",
                     context = {
                         "request" : request,
-                        
                         "documents" : documents.fetchall()
                     }
                 )
@@ -109,3 +110,32 @@ def get_messages(doc_id: int, session_id: str = Cookie(default=None)):
 
             return document_messages
 
+
+
+
+
+
+
+
+
+
+
+from apscheduler.schedulers.background import BackgroundScheduler
+
+scheduler = BackgroundScheduler()
+
+def delete_inactive_sessions():
+     with psycopg.connect(database_url) as conn:
+        conn.execute("""
+            DELETE FROM workspace
+            WHERE last_seen <= NOW() - INTERVAL '24 hours'
+        """)
+
+
+scheduler.add_job(
+    delete_inactive_sessions,
+    trigger="interval",
+    hours = 1
+)
+
+scheduler.start()
