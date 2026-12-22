@@ -3,6 +3,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 
+from datetime import datetime
+
 import secrets
 import logging
 
@@ -43,11 +45,12 @@ def home(request : Request) -> HTMLResponse:
         with log_process("load home page data", logger=logger):
             with psycopg.connect(database_url, row_factory=dict_row) as conn:
                 conn.execute("""
-                    INSERT INTO workspace(session_id)
-                    VALUES (%s)
+                    INSERT INTO workspace(session_id, last_seen)
+                    VALUES (%s, %s)
                     ON CONFLICT(session_id)
-                    DO NOTHING
-                """, params=(session_id,))
+                    DO UPDATE SET
+                        last_seen = EXCLUDED.last_seen
+                """, params=(session_id,datetime.now()))
 
                 documents = conn.execute("""
                     SELECT id AS document_id, filename
@@ -68,7 +71,9 @@ def home(request : Request) -> HTMLResponse:
                 response.set_cookie(
                     key = "session_id",
                     value = session_id,
-                    httponly=True
+                    httponly=True,
+                    secure = True,
+                    samesite="lax"
                 )
 
         return response
