@@ -77,11 +77,16 @@
             </div>
         </section>
 
-        <div id="uploaded-documents">
+        <section class="relative" aria-label="Choose an uploaded chat">
+            <button id="chat-dropdown-button" type="button" aria-haspopup="true" aria-expanded="false" class="inline-flex max-w-full items-center gap-2 rounded-lg border border-[#dce7df] bg-white px-4 py-2.5 text-sm font-medium text-[#263a30] shadow-sm transition hover:border-[#9bcdb6] hover:bg-[#f8fbf8] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#16856b] focus:ring-offset-2">
+                <span id="chat-dropdown-label" class="max-w-[min(70vw,24rem)] truncate">Select a chat</span>
+                <svg class="h-4 w-4 shrink-0 transition-transform" id="chat-dropdown-chevron" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/></svg>
+            </button>
+            <div id="uploaded-documents" class="absolute left-0 top-full z-20 mt-2 hidden max-h-64 w-full min-w-56 overflow-y-auto rounded-xl border border-[#dce7df] bg-white p-1.5 shadow-lg sm:w-80" role="menu" aria-labelledby="chat-dropdown-button"></div>
             <script id="document-id-list" type="application/json">
                 {{ documents | tojson }}
             </script>
-        </div>
+        </section>
 
     </main>
 
