@@ -35,7 +35,6 @@ app.include_router(search.search_router)
 
 templates = Jinja2Templates(directory="templates")
 
-current_time = datetime.now(timezone.utc).replace(tzinfo=None)
 
 @app.get("/")
 def home(request : Request) -> HTMLResponse:
@@ -43,6 +42,8 @@ def home(request : Request) -> HTMLResponse:
 
         if not session_id:
             session_id = secrets.token_urlsafe(32)
+
+        current_time = datetime.now(timezone.utc).replace(tzinfo=None)
 
         with log_process("load home page data", logger=logger):
             with psycopg.connect(database_url, row_factory=dict_row) as conn:
