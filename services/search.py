@@ -1,12 +1,16 @@
 import psycopg
 from psycopg.rows import dict_row
 from pgvector.psycopg import register_vector
+import httpx, json
 
 from services.embed import embed_user_search
 
 from config import settings
 
 database_url = settings.database_url
+
+
+API_KEY = settings.open_router_key
 
 
 def semantic_search(embedded_query, document_id) -> list[dict]:
@@ -58,14 +62,66 @@ def keyword_search(query, document_id) -> list[dict]:
 
 
 
+
+
+
+
+def rewrite_query(query): 
+
+    payload = {
+        "model": "qwen/qwen3.5-9b",
+        "messages": [
+            {
+            "role": "system",
+            "content": """
+                    - Rewrite the user's input as a concise query for searching chat messages. 
+                    - Extract the key topics, names, dates, places, and distinctive terms. 
+                    - Clarify implied context when the input makes it clear. 
+                    - Remove filler, politeness, and unrelated detail. 
+                    - Preserve exact phrases and specific facts that could help find a      message. 
+                    - Return only the rewritten query as plain text, with clear keywords.
+                    - Do not answer the query or add explanations.
+                """
+            },
+            {
+            "role": "user",
+            "content": f"{query}"
+            }
+        ],
+        "reasoning": {"enabled": False}
+    }
+
+
+    request = httpx.post(
+        url="https://openrouter.ai/api/v1/chat/completions",
+        headers={
+            "Content-Type" : "application/json",
+            "Authorization" : f"Bearer {API_KEY}"
+        },
+        data=json.dumps(payload)
+    )
+
+
+    response = request.json()
+    new_query = response['choices'][0]['message']["content"]
+
+    print(new_query)
+
+    return new_query
+
+
+
+
+
 """combine keyword and semantic search results using resiprocal rank fusion"""
 def hybrid_search(query, document_id, rrf_k = 60):
     rrf_scores = []
 
-    embedded_query = embed_user_search(query)
+    new_query = rewrite_query(query)
+    embedded_query = embed_user_search(new_query)
 
     semantic_search_results = semantic_search(embedded_query, document_id)
-    keyword_search_results = keyword_search(query, document_id)
+    keyword_search_results = keyword_search(new_query, document_id)
 
     for rank, result in enumerate(semantic_search_results, start=1):
         rrf_scores.append({
@@ -89,7 +145,9 @@ def hybrid_search(query, document_id, rrf_k = 60):
 
             
     rrf_scores = sorted(rrf_scores, key=lambda item: item["rrf_score"], reverse=True)
+    print(rrf_scores)
     return rrf_scores
+
 
 
 
