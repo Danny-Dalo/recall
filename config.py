@@ -1,11 +1,11 @@
 import os
 from dotenv import load_dotenv
-from openai import OpenAI
 
 
 load_dotenv()
 class Setings():
     database_url = os.getenv("DATABASE_URL")
+    open_router_key = os.getenv("OPEN_ROUTER_API_KEY")
 
 settings = Setings()
 
