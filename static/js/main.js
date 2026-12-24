@@ -19,6 +19,7 @@ export function getActiveDocumentId() {
 // responsible for passing messeges in to get loaded and shows on the screen
 export function displayChat(documentId, messages) {
     activeDocumentId = documentId
+    document.dispatchEvent(new CustomEvent('chat:changed'))
     loadMessages(messages)
 }
 

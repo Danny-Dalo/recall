@@ -9,10 +9,16 @@ const searchButtonLabel = document.querySelector("#search-button-label")
 const resultNavigation = document.querySelector("#search-result-navigation")
 const previousResultButton = document.querySelector("#previous-search-result")
 const nextResultButton = document.querySelector("#next-search-result")
-const resultPosition = document.querySelector("#search-result-position")
 
 let searchResultsList = []
 let activeResultIndex = -1
+
+document.addEventListener("chat:changed", () => {
+    searchInput.value = ""
+    searchResultsList = []
+    activeResultIndex = -1
+    resultNavigation.classList.add("hidden")
+})
 
 
 
@@ -72,7 +78,6 @@ async function searchResults(docID, query){
             resultNavigation.classList.toggle("hidden", searchResultsList.length === 0)
 
             if (!searchResultsList.length) {
-                resultPosition.textContent = "0 / 0"
                 eventStatus.classList.remove("hidden")
                 eventStatus.textContent = "No search results found."
                 return
@@ -101,27 +106,35 @@ async function searchResults(docID, query){
 
 function showSearchResult(index) {
     const result = searchResultsList[index]
-    const messageId = result?.message_ids?.[0]
-    if (messageId === undefined || messageId === null) return
-
-    const target = chatMessages.querySelector(`[data-message-id="${CSS.escape(String(messageId))}"]`)
-    if (!target) {
-        eventStatus.classList.remove("hidden")
-        eventStatus.textContent = "Could not find that message in the currently displayed chat."
-        return
-    }
+    const targets = (result?.message_ids ?? [])
+        .map(messageId => chatMessages.querySelector(`[data-message-id="${CSS.escape(String(messageId))}"]`))
+        .filter(Boolean)
+    const target = targets[0]
+    if (!target) return false
 
     activeResultIndex = index
-    resultPosition.textContent = `${index + 1} / ${searchResultsList.length}`
     target.scrollIntoView({ behavior: "instant", block: "center" })
-    target.classList.add("ring-2", "ring-[#16856b]", "ring-offset-2")
-    window.setTimeout(() => target.classList.remove("ring-2", "ring-[#16856b]", "ring-offset-2"), 1400)
+
+    targets.forEach((bubble, messageIndex) => {
+        bubble.animate([
+            { boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)", filter: "brightness(1)" },
+            { boxShadow: "0 0 0 2px rgba(22, 133, 107, 0.42), 0 2px 8px rgba(22, 133, 107, 0.12)", filter: "brightness(1.04)" },
+            { boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)", filter: "brightness(1)" }
+        ], {
+            duration: 1550,
+            delay: messageIndex * 45,
+            easing: "ease-in-out"
+        })
+    })
+    return true
 }
 
 function moveResult(direction) {
     if (!searchResultsList.length) return
-    const nextIndex = (activeResultIndex + direction + searchResultsList.length) % searchResultsList.length
-    showSearchResult(nextIndex)
+    for (let offset = 1; offset <= searchResultsList.length; offset++) {
+        const nextIndex = (activeResultIndex + direction * offset + searchResultsList.length) % searchResultsList.length
+        if (showSearchResult(nextIndex)) return
+    }
 }
 
 previousResultButton.addEventListener("click", () => moveResult(-1))
