@@ -21,7 +21,8 @@ Recall uses a hybrid retrieval process so results can match both exact terms and
 2. **Embeddings and semantic search:** Each chunk is embedded with OpenAI's `text-embedding-3-small` model and stored in PostgreSQL with pgvector. At search time, Recall embeds the query with the same model and ranks chunks by cosine similarity. This can find related ideas even when the wording differs.
 3. **Keyword search:** PostgreSQL full-text search looks for query terms in the chunk text and ranks matching chunks by keyword relevance.
 4. **Hybrid ranking:** Each method returns up to 10 chunks. Recall combines their rankings with reciprocal rank fusion (RRF), which gives a boost to chunks found by both methods. Because the lists are merged, the final hybrid list can contain up to 20 unique chunks; it is not currently capped to 10 after fusion.
-5. **Results:** The API returns the messages and message IDs from the ranked chunks. The interface navigates through matching messages in the selected chat.
+5. **Query Rewrite:** Search box gives users freedom to write or desribe the context of conversations or messages they may be looking to find; this dilutes search results with filler. so we make use of a lightweight model to extract only relevant context and keywords.
+6. **Results:** The API returns the messages and message IDs from the ranked chunks. The interface navigates through matching messages in the selected chat.
 
 ## Requirements
 
