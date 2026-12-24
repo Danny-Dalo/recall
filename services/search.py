@@ -145,7 +145,7 @@ def hybrid_search(query, document_id, rrf_k = 60):
 
             
     rrf_scores = sorted(rrf_scores, key=lambda item: item["rrf_score"], reverse=True)
-    print(rrf_scores)
+
     return rrf_scores
 
 
