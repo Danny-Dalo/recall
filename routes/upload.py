@@ -7,6 +7,7 @@ from time import perf_counter
 
 from typing import Annotated
 
+
 from fastapi import UploadFile, File
 from fastapi import HTTPException, status
 from fastapi import Cookie, APIRouter, BackgroundTasks
@@ -15,7 +16,7 @@ import psycopg
 from psycopg.rows import dict_row   # tells database to return query as dictionaries
 
 from openai import OpenAI
-from config import settings, log_process
+from config import settings
 
 from services.embed import chunk_chat, embed_chunks
 
@@ -122,10 +123,12 @@ async def upload_file(
 
 
 
-chat_pattern = (
-    r"\[(\d{1,2}/\d{1,2}/\d{2,4}), "
-    r"(\d{1,2}:\d{2}:\d{2}(?:\s[AP]M)?)\] "
-    r"(.*?): (.*?)(?=\n\[|\Z)"
+message_start_pattern = re.compile(
+    r"^(?:\[(?P<bracket_date>\d{1,2}/\d{1,2}/\d{2,4}),\s*"
+    r"(?P<bracket_time>\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?)\]|"
+    r"(?P<plain_date>\d{1,2}/\d{1,2}/\d{2,4}),\s*"
+    r"(?P<plain_time>\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?))\s*"
+    r"(?:-\s*)?(?P<body>.*)$"
 )
 
 patterns_to_skip = [
@@ -183,7 +186,7 @@ async def parse_file(file: UploadFile) -> list[dict]:
                     detail="Group chats not supported at this time."
                 )
 
-        chat_string = re.sub(r"[\u200e\u200f\ufeff]", "", chat_string)
+        chat_string = re.sub(r"[\u200e\u200f\ufeff\u202f]", "", chat_string)
 
 
         for item in patterns_to_skip:
@@ -200,7 +203,22 @@ async def parse_file(file: UploadFile) -> list[dict]:
     except Exception as e:
         logger.exception(f"Unexpected error while parsing WhatsApp chat. {e}")
 
-    text_blocks = re.findall(chat_pattern, chat_string, re.DOTALL)
+    # A new timestamp starts a message; intervening lines belong to its body.
+    # This supports both bracketed iOS exports and Android's date - sender format.
+    text_blocks = []
+    current = None
+    for line in chat_string.splitlines():
+        match = message_start_pattern.match(line)
+        if match:
+            if current:
+                text_blocks.append(current)
+            message_date = match.group("bracket_date") or match.group("plain_date")
+            message_time = match.group("bracket_time") or match.group("plain_time")
+            current = [message_date, message_time, match.group("body")]
+        elif current is not None:
+            current[2] += "\n" + line
+    if current:
+        text_blocks.append(current)
 
     if not text_blocks:
         raise HTTPException(
@@ -209,10 +227,18 @@ async def parse_file(file: UploadFile) -> list[dict]:
         )
 
     chat = []
-    keys = ["message_date", "message_time", "sender", "message"]
-
     for index, text in enumerate(text_blocks):
-        message_details = dict(zip(keys, text))
+        message_date, message_time, raw_body = text
+        message_time = re.sub(r"(?i)(\d)(AM|PM)$", r"\1 \2", message_time.strip())
+        if ": " not in raw_body:
+            continue
+        sender, body = raw_body.split(": ", 1)
+        message_details = {
+            "message_date": message_date,
+            "message_time": message_time,
+            "sender": sender.strip(),
+            "message": body,
+        }
         message_details["message_id"] = index
 
         # WhatsApp exports can contain sender records with no message body.
@@ -228,9 +254,11 @@ async def parse_file(file: UploadFile) -> list[dict]:
 
 
         if message_details["message_time"].strip().upper().endswith(("AM", "PM")):
-            datetime_format = "%m/%d/%y %I:%M:%S %p"
+            datetime_format = "%m/%d/%y %I:%M %p" if message_details["message_time"].count(":") == 1 else "%m/%d/%y %I:%M:%S %p"
         else:
-            datetime_format = "%d/%m/%Y %H:%M:%S"
+            date_format = "%m/%d/%y" if len(message_date.rsplit("/", 1)[-1]) == 2 else "%d/%m/%Y"
+            time_format = "%H:%M" if message_time.count(":") == 1 else "%H:%M:%S"
+            datetime_format = f"{date_format} {time_format}"
 
         parsed_date_time = datetime.strptime(
         date_time_string,

@@ -36,8 +36,6 @@ def chunk_chat(session_id : str,
             "document_id" : document_id,
             "chunk_id": index,
             "messages": chunk,
-            # IDs can have gaps because the parser drops empty export records.
-            # Store the IDs from chat_messages, not filtered-list positions.
             "message_ids": [
                 message["message_id"]
                 for message in chat[chunk_slice: chunk_slice + chunk_size]
