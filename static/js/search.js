@@ -1,4 +1,4 @@
-import { BASE_URL, eventStatus, getActiveDocumentId } from "./main.js"
+import { BASE_URL, eventStatus, getActiveDocumentId, jumpToResult } from "./main.js"
 
 const searchForm = document.querySelector("#search-form")
 const searchInput = document.querySelector("#search-input")
@@ -6,6 +6,9 @@ const searchButton = document.querySelector("#search-button")
 const searchIcon = document.querySelector("#search-icon")
 const searchSpinner = document.querySelector("#search-spinner")
 const searchButtonLabel = document.querySelector("#search-button-label")
+const panel = document.querySelector('#search-results'), list = document.querySelector('#result-list')
+const position = document.querySelector('#result-position')
+let matches = [], current = 0
 searchForm.addEventListener("submit", async (event)=>{
     event.preventDefault()
 
@@ -57,7 +60,9 @@ async function searchResults(docID, query){
                 throw new Error(results.detail || `HTTP Error ${response.status}`)
             }
 
-            console.log("Search results:", results)
+            matches = Array.isArray(results) ? results : (results.results || [])
+            current = 0
+            renderMatches()
             eventStatus.classList.add("hidden")
         }
 
@@ -68,6 +73,26 @@ async function searchResults(docID, query){
     }
    
 }
+
+function renderMatches() {
+    list.replaceChildren()
+    panel.classList.toggle('hidden', matches.length === 0)
+    if (!matches.length) { position.textContent = 'No matching chunks found'; return }
+
+    selectMatch()
+}
+
+
+function selectMatch() {
+    if (!matches.length) return
+
+    position.textContent = `Match ${current + 1} of ${matches.length} · ranked by relevance`
+    list.querySelectorAll('button').forEach((button, i) => button.classList.toggle('ring-2', i === current))
+    jumpToResult(matches[current].message_ids || [])
+}
+document.querySelector('#result-prev').addEventListener('click', () => 
+    { current = (current - 1 + matches.length) % matches.length; selectMatch() })
+document.querySelector('#result-next').addEventListener('click', () => { current = (current + 1) % matches.length; selectMatch() })
 
 
 

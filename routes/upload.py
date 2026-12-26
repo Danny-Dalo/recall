@@ -136,6 +136,7 @@ patterns_to_skip = [
     "<sticker omitted>",
     "<image omitted>",
     "<media omitted>",
+    "<Media omitted>",
     "<voice message omitted>",
     "<video omitted>",
     "<video message omitted>",

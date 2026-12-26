@@ -82,6 +82,13 @@
 </form>
 
             </div>
+            <div id="search-results" class="hidden border-b border-[#dce7df] bg-[#f8fbf8]" aria-live="polite">
+                <div class="flex items-center justify-between gap-3 px-4 py-3">
+                    <div><p class="text-xs font-semibold uppercase tracking-wide text-[#16856b]">Ranked matches</p><p id="result-position" class="text-sm text-[#526158]"></p></div>
+                    <div class="flex gap-2"><button id="result-prev" type="button" class="rounded-lg border border-[#cbd9cf] bg-white px-3 py-1.5 text-sm hover:bg-[#edf8f0]">Previous</button><button id="result-next" type="button" class="rounded-lg border border-[#cbd9cf] bg-white px-3 py-1.5 text-sm hover:bg-[#edf8f0]">Next</button></div>
+                </div>
+                <div id="result-list" class="flex gap-2 overflow-x-auto px-4 pb-3"></div>
+            </div>
             <div id="chat-messages" class="flex max-h-[70vh] min-h-72 flex-col gap-3 overflow-y-auto bg-[#efe9df] p-4 sm:p-6" aria-live="polite" aria-relevant="additions text">
                 <p id="chat-empty" class="m-auto max-w-xs text-center text-sm leading-6 text-[#78867d]">Your uploaded chat will appear here.</p>
             </div>

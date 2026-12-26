@@ -20,6 +20,7 @@ let loadRequest = 0
 let activeMessages = []
 let virtualContent = null
 let renderedRows = new Map()
+let highlightedIds = new Set()
 
 export function getActiveDocumentId() {
     return activeDocumentId
@@ -27,7 +28,7 @@ export function getActiveDocumentId() {
 
 function createMessageRow(message, previousMessage) {
     const row = document.createElement('div')
-    const isOwnMessage = message.sender === 'You'
+    const isOwnMessage = message.sender === 'You'   // when you are the sender. though some export formats may use your unername rather than 'You'
     row.className = `flex w-full flex-col gap-3 ${isOwnMessage ? 'items-end' : 'items-start'}`
 
     if (message.message_date && message.message_date !== previousMessage?.message_date) {
@@ -40,6 +41,7 @@ function createMessageRow(message, previousMessage) {
     const bubble = document.createElement('article')
     bubble.dataset.messageId = String(message.message_id)
     bubble.className = `max-w-[88%] rounded-2xl px-3.5 py-2 shadow-sm sm:max-w-[75%] ${isOwnMessage ? 'rounded-br-md bg-[#d9fdd3]' : 'rounded-bl-md bg-white'}`
+    if (highlightedIds.has(String(message.message_id))) bubble.classList.add('ring-2', 'ring-[#e89b2c]', 'bg-[#fff4d8]')
 
     if (!isOwnMessage && message.sender) {
         const sender = document.createElement('p')
@@ -163,4 +165,13 @@ export async function getMessages(docId) {
     } catch (error) {
         if (request === loadRequest) throw error
     }
+}
+
+export function jumpToResult(ids) {
+    highlightedIds = new Set(ids.map(String))
+    const index = activeMessages.findIndex(message => highlightedIds.has(String(message.message_id)))
+    if (index < 0 || !activeVirtualizer) return false
+    activeVirtualizer.scrollToIndex(index, { align: 'center' })
+    requestAnimationFrame(() => renderVirtualRange(activeVirtualizer))
+    return true
 }
