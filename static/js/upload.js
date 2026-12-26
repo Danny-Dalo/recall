@@ -82,7 +82,7 @@ async function uploadFile(event) {
         documentsUploaded()
         
         // display uses the newly uploaded doc id and shows the messeges onscreen
-        displayChat(data.document_id, data.chat)
+        await getMessages(data.document_id)
         dropdownLabel.textContent = data.filename
         
         return data
