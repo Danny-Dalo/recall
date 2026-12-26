@@ -135,6 +135,7 @@ patterns_to_skip = [
     # Android media placeholders
     "<sticker omitted>",
     "<image omitted>",
+    "<media omitted>",
     "<voice message omitted>",
     "<video omitted>",
     "<video message omitted>",
