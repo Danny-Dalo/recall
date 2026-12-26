@@ -1,145 +1,166 @@
-export const BASE_URL = window.location.origin  // points to URL
+import {
+    Virtualizer,
+    elementScroll,
+    measureElement,
+    observeElementOffset,
+    observeElementRect,
+} from './vendor/virtual-core/index.js'
 
-export const eventStatus = document.querySelector("#status")
-eventStatus.classList.add("hidden")
-
-
-
-
+export const BASE_URL = window.location.origin
+export const eventStatus = document.querySelector('#status')
+eventStatus?.classList.add('hidden')
 export let messageText
 export let messageId
-export let chatMessages = document.querySelector('#chat-messages')
-// current document id the search function is concerned with
+export const chatMessages = document.querySelector('#chat-messages')
+
 let activeDocumentId = null
+let activeVirtualizer = null
+let virtualizerCleanup = null
+let loadRequest = 0
+let activeMessages = []
+let virtualContent = null
+let renderedRows = new Map()
 
 export function getActiveDocumentId() {
     return activeDocumentId
 }
 
-// responsible for passing messeges in to get loaded and shows on the screen
+function createMessageRow(message, previousMessage) {
+    const row = document.createElement('div')
+    const isOwnMessage = message.sender === 'You'
+    row.className = `flex w-full flex-col gap-3 ${isOwnMessage ? 'items-end' : 'items-start'}`
+
+    if (message.message_date && message.message_date !== previousMessage?.message_date) {
+        const dateDivider = document.createElement('div')
+        dateDivider.className = 'sticky top-0 z-10 self-center rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-[#68766e] shadow-sm'
+        dateDivider.textContent = message.message_date
+        row.append(dateDivider)
+    }
+
+    const bubble = document.createElement('article')
+    bubble.dataset.messageId = String(message.message_id)
+    bubble.className = `max-w-[88%] rounded-2xl px-3.5 py-2 shadow-sm sm:max-w-[75%] ${isOwnMessage ? 'rounded-br-md bg-[#d9fdd3]' : 'rounded-bl-md bg-white'}`
+
+    if (!isOwnMessage && message.sender) {
+        const sender = document.createElement('p')
+        sender.className = 'mb-1 text-xs font-semibold text-[#16856b]'
+        sender.textContent = message.sender
+        bubble.append(sender)
+    }
+
+    messageText = document.createElement('p')
+    messageText.className = 'whitespace-pre-wrap break-words text-sm leading-5 text-[#26332b]'
+    messageText.dataset.chatText = ''
+    messageText.textContent = message.message ?? ''
+
+    const time = document.createElement('p')
+    time.className = 'mt-1 text-right text-[10px] text-[#718078]'
+    time.textContent = message.message_time ? message.message_time.replace(/:\d{2}(?=\s)/, '') : ''
+    bubble.append(messageText, time)
+    row.append(bubble)
+    return row
+}
+
 export function displayChat(documentId, messages) {
     activeDocumentId = documentId
     loadMessages(messages)
 }
 
-
-
-
-
 export async function loadMessages(messages) {
+    const request = ++loadRequest
+    virtualizerCleanup?.()
+    virtualizerCleanup = null
+    activeVirtualizer = null
+    renderedRows.clear()
     chatMessages.replaceChildren()
 
     if (!Array.isArray(messages) || messages.length === 0) {
-        const emptyMessage = document.createElement('p')
-        emptyMessage.className = 'm-auto max-w-xs text-center text-sm leading-6 text-[#78867d]'
-        emptyMessage.textContent = 'No messages found in this chat.'
-        chatMessages.append(emptyMessage)
+        const empty = document.createElement('p')
+        empty.className = 'm-auto max-w-xs text-center text-sm leading-6 text-[#78867d]'
+        empty.textContent = 'No messages found in this chat.'
+        chatMessages.append(empty)
         return
     }
 
-    const fragment = document.createDocumentFragment()
-    let currentDate = null
+    activeMessages = messages
+    virtualContent = document.createElement('div')
+    virtualContent.className = 'relative w-full flex-none'
+    chatMessages.append(virtualContent)
 
-    messages.forEach(message => {
-        messageId = message.message_id
-
-
-        if (message.message_date && message.message_date !== currentDate) {
-            currentDate = message.message_date
-            const dateDivider = document.createElement('div')
-            dateDivider.className = 'sticky top-0 z-10 self-center rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-[#68766e] shadow-sm'
-            dateDivider.textContent = message.message_date
-            fragment.append(dateDivider)
-        }
-
-        const isOwnMessage = message.sender === 'You'
-        const messageRow = document.createElement('div')
-        messageRow.className = `flex w-full ${isOwnMessage ? 'justify-end' : 'justify-start'}`
-
-        const bubble = document.createElement('article')
-        bubble.dataset.messageId = String(message.message_id)
-        bubble.className = `max-w-[88%] rounded-2xl px-3.5 py-2 shadow-sm sm:max-w-[75%] ${isOwnMessage ? 'rounded-br-md bg-[#d9fdd3]' : 'rounded-bl-md bg-white'}`
-
-        if (!isOwnMessage && message.sender) {
-            const sender = document.createElement('p')
-            sender.className = 'mb-1 text-xs font-semibold text-[#16856b]'
-            sender.textContent = message.sender
-            bubble.append(sender)
-        }
-
-        messageText = document.createElement('p')
-        messageText.className = 'whitespace-pre-wrap break-words text-sm leading-5 text-[#26332b]'
-        messageText.id = 'chat-text'
-        messageText.textContent = message.message ?? ''
-
-        const messageTime = document.createElement('p')
-        messageTime.className = 'mt-1 text-right text-[10px] text-[#718078]'
-        messageTime.textContent = message.message_time ? message.message_time.replace(/:\d{2}(?=\s)/, '') : ''
-
-        bubble.append(messageText, messageTime)
-        messageRow.append(bubble)
-        fragment.append(messageRow)
-
-        
-        if (!messageText.textContent.trim() || messageText.textContent.length === 0) {
-            messageRow.classList.add("hidden")            
-        }
-        
-        
-       
-
-        
+    activeVirtualizer = new Virtualizer({
+        count: messages.length,
+        getScrollElement: () => chatMessages,
+        estimateSize: () => 88,
+        getItemKey: index => messages[index].message_id,
+        overscan: 8,
+        paddingStart: 16,
+        paddingEnd: 16,
+        scrollToFn: elementScroll,
+        observeElementRect,
+        observeElementOffset,
+        measureElement,
+        onChange: instance => renderVirtualRange(instance),
     })
-    
+    virtualizerCleanup = activeVirtualizer._didMount()
+    activeVirtualizer._willUpdate()
+    renderVirtualRange(activeVirtualizer)
 
-    chatMessages.append(fragment)
-    chatMessages.scrollTop = chatMessages.scrollHeight
-}
-
-
-
-
-// this gives the current chat messeges that are in display, depending on when the function is called it may be empty
-// its value depends on the current HTML shown on page and changes with it
-export function getChatMessages(){
-    return document.querySelector("#chat-messages")
-}
-// getChatMessages()
-
-chatMessages = document.querySelector("#chat-messages")
-
-
-
-
-
-
-
-
-// gets all messages by session and document ID and displays it in the document fragment
-// This function is called when any of the document IDs onscreen are clicked
-export async function getMessages(docId){
-    try {
-        const response = await fetch (`${BASE_URL}/document/${docId}/messages`)
-        
-        const data = await response.json()
-
-        if(!response.ok){
-            throw new Error(data.detail || `HTTP Error ${response.status}`)
+    requestAnimationFrame(() => {
+        if (request === loadRequest && activeVirtualizer) {
+            activeVirtualizer.scrollToIndex(messages.length - 1, { align: 'end' })
         }
-
-        // console.log(data)
-        displayChat(docId, data)
-        return data
-
-    } catch (error) {
-        console.error();
-        throw error
-    }
-
-    
+    })
 }
 
+function renderVirtualRange(virtualizer) {
+    if (virtualizer !== activeVirtualizer || !virtualContent) return
+    const virtualItems = virtualizer.getVirtualItems()
+    virtualContent.style.height = `${virtualizer.getTotalSize()}px`
+    const visibleIndexes = new Set(virtualItems.map(item => item.index))
 
+    for (const [index, row] of renderedRows) {
+        if (!visibleIndexes.has(index)) {
+            row.remove()
+            renderedRows.delete(index)
+        }
+    }
+    virtualizer.measureElement(null)
 
+    for (const virtualItem of virtualItems) {
+        const index = virtualItem.index
+        let row = renderedRows.get(index)
+        if (!row) {
+            row = createMessageRow(activeMessages[index], index ? activeMessages[index - 1] : null)
+            row.dataset.index = String(index)
+            row.style.position = 'absolute'
+            row.style.top = '0'
+            row.style.left = '0'
+            row.style.width = '100%'
+            row.style.paddingBottom = '12px'
+            row.style.boxSizing = 'border-box'
+            virtualContent.append(row)
+            renderedRows.set(index, row)
+            virtualizer.measureElement(row)
+        }
+        row.style.transform = `translateY(${virtualItem.start}px)`
+    }
+}
 
+export function getChatMessages() {
+    return chatMessages
+}
 
+export async function getMessages(docId) {
+    const request = ++loadRequest
+    activeDocumentId = docId
+    try {
+        const response = await fetch(`${BASE_URL}/document/${docId}/messages`)
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.detail || `HTTP Error ${response.status}`)
+        if (request !== loadRequest) return data
+        await loadMessages(data)
+        return data
+    } catch (error) {
+        if (request === loadRequest) throw error
+    }
+}
