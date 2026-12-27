@@ -170,9 +170,17 @@ group_chat_indicators = [
     "changed this group's settings"
 ]
 
+MAX_UPLOAD_SIZE_MB = 10 * 1024 * 1024   #10mb
 async def parse_file(file: UploadFile) -> list[dict]:
     if not file:
         raise HTTPException(status_code=404, detail="No file uploaded")
+
+    
+    if file.size > MAX_UPLOAD_SIZE_MB:
+        raise HTTPException(
+            status_code=413,
+            detail="File size must not exceed 10MB. Retry uploading without media included"
+        )
 
     if not file.filename.endswith(".txt"):
         raise HTTPException(status_code=415, detail="Invalid file type")
