@@ -9,43 +9,33 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
 </head>
-<body class="min-h-screen bg-[#f4f7f4] px-4 py-8 text-[#17211b] sm:px-6">
+<body class="min-h-screen bg-[#ffffff] px-4 py-8 text-[#1d1f1f] sm:px-6">
     <main class="mx-auto flex w-full max-w-3xl flex-col gap-6">
-        <header>
-            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#16856b]">Recall</p>
-            <h1 class="mt-1 text-2xl font-semibold tracking-tight">Find the detail you remember</h1>
-            <p class="mt-1 text-sm text-[#68766e]">Search your WhatsApp chat by topic, phrase, or question.</p>
+        <header class="rounded-2xl border border-[#e6e2dc] bg-[#fafafa] px-5 py-5 shadow-sm sm:px-6">
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#16856b]">A better way to search your chats</p>
+            <p class="mt-1 max-w-2xl text-sm leading-6 text-[#526158]">WhatsApp search relies on exact words. Recall helps you find a conversation from the details you remember.</p>
         </header>
 
-        <section class="rounded-2xl border border-[#dce7df] bg-white p-4 shadow-sm sm:p-5" aria-labelledby="how-it-works-title">
-            <h2 id="how-it-works-title" class="text-sm font-semibold text-[#263a30]">How it works</h2>
-            <ol class="mt-3 grid gap-3 text-sm text-[#526158] sm:grid-cols-3">
-                <li class="flex gap-3 sm:flex-col sm:gap-1.5">
-                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e8f5ed] text-xs font-semibold text-[#147a55]">1</span>
-                    <span><strong class="font-semibold text-[#263a30]">Export a chat</strong><br>Save a WhatsApp conversation as a text file (.txt).</span>
-                </li>
-                <li class="flex gap-3 sm:flex-col sm:gap-1.5">
-                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e8f5ed] text-xs font-semibold text-[#147a55]">2</span>
-                    <span><strong class="font-semibold text-[#263a30]">Upload and choose it</strong><br>Upload the file, then select the chat you want to read.</span>
-                </li>
-                <li class="flex gap-3 sm:flex-col sm:gap-1.5">
-                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e8f5ed] text-xs font-semibold text-[#147a55]">3</span>
-                    <span><strong class="font-semibold text-[#263a30]">Search and browse</strong><br>Try a phrase or describe what you remember. Use the arrows to move through results.</span>
-                </li>
-            </ol>
-            <p class="mt-3 text-xs leading-5 text-[#78867d]">Recall searches text messages. Photos, voice notes, videos, and group chats aren’t supported yet.</p>
-        </section>
+        
+            <h2 id="how-it-works-title" class="text-xl font-semibold text-[#263a30]">How it works</h2>
+            <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-[#526158] marker:text-[#25d366]">
+                <li>Upload an exported WhatsApp chat as a <strong class="font-medium text-[#1a1d1b]">.txt file</strong> (up to 10 MB).</li>
+                <li>Search with a phrase or describe what you remember. More detail can help find the right messages.</li>
+                <li>Group chats and media aren't supported yet.</li>
+                <li>Chats are deleted after 24 hours of inactivity.</li>
+            </ul>
+        
 
-        <section class="rounded-2xl border border-[#dce7df] bg-white p-4 shadow-sm sm:p-5" aria-label="Upload chat">
+        <section class="border border-[#e6e2dc] bg-[#fafafa] p-4 shadow-sm sm:p-5" aria-label="Upload chat">
             <form id="upload-form" class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <input name="file" type="file" id="file-input" class="min-w-0 flex-1 rounded-lg border border-[#dce7df] bg-white px-3 py-2 text-sm text-[#526158] file:mr-3 file:rounded-md file:border-0 file:bg-[#e8f5ed] file:px-3 file:py-1.5 file:font-medium file:text-[#147a55]">
-                <button type="submit" class="rounded-lg bg-[#16856b] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#116d57] focus:outline-none focus:ring-2 focus:ring-[#16856b] focus:ring-offset-2" id="upload-btn">Upload chat</button>
+                <input name="file" type="file" id="file-input" class="min-w-0 flex-1 rounded-lg border border-[#e6e2dc] bg-[#fafafa] px-3 py-2 text-sm text-[#526158] file:mr-3 file:rounded-md file:border-0 file:bg-[#e8f5ed] file:px-3 file:py-1.5 file:font-medium file:text-[#157740]">
+                <button type="submit" class="rounded-lg bg-[#20c968] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#16b85a] focus:outline-none focus:ring-2 focus:ring-[#25d366] focus:ring-offset-2" id="upload-btn">Upload chat</button>
             </form>
             <p id="status" class="mt-3 text-sm text-[#68766e]" role="status" aria-live="polite"></p>
         </section>
 
-        <section class="overflow-hidden rounded-2xl border border-[#dce7df] bg-[#efe9df] shadow-sm" aria-label="Uploaded chat messages">
-            <div class="flex items-center justify-between gap-4 border-b border-[#dce7df] bg-white px-5 py-4">
+        <section class="overflow-hidden rounded-2xl border border-[#e6e2dc] bg-[#fcf5eb] shadow-sm" aria-label="Uploaded chat messages">
+            <div class="flex items-center justify-between gap-4 border-b border-[#e6e2dc] bg-[#fafafa] px-5 py-4">
                 <h2 class="shrink-0 text-sm font-semibold text-[#263a30]" id="chat-profile">Messages</h2>
 
 <form class="ml-auto flex w-full max-w-sm items-center gap-2" id="search-form">
@@ -62,8 +52,8 @@
         />
     </div>
 
-    <button id = "search-button" type="submit"
-        class="flex items-center justify-center w-10 h-10 text-white bg-[#189275] rounded-lg hover:bg-[#116d57] focus:ring-4 shrink-0 disabled:cursor-wait disabled:opacity-70"
+            <button id = "search-button" type="submit"
+        class="flex items-center justify-center w-10 h-10 text-[#10251b] bg-[#20c968] rounded-lg hover:bg-[#16b85a] focus:ring-4 shrink-0 disabled:cursor-wait disabled:opacity-70"
         aria-label="Search">
         <svg id="search-icon" class="w-5 h-5" aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"
@@ -82,24 +72,24 @@
 </form>
 
             </div>
-            <div id="search-results" class="hidden border-b border-[#dce7df] bg-[#f8fbf8]" aria-live="polite">
+            <div id="search-results" class="hidden border-b border-[#e6e2dc] bg-[#f8fbf8]" aria-live="polite">
                 <div class="flex items-center justify-between gap-3 px-4 py-3">
-                    <div><p class="text-xs font-semibold uppercase tracking-wide text-[#16856b]">Ranked matches</p><p id="result-position" class="text-sm text-[#526158]"></p></div>
-                    <div class="flex gap-2"><button id="result-prev" type="button" class="rounded-lg border border-[#cbd9cf] bg-white px-3 py-1.5 text-sm hover:bg-[#edf8f0]">Previous</button><button id="result-next" type="button" class="rounded-lg border border-[#cbd9cf] bg-white px-3 py-1.5 text-sm hover:bg-[#edf8f0]">Next</button></div>
+                    <div><p class="text-xs font-semibold uppercase tracking-wide text-[#25d366]">Ranked matches</p><p id="result-position" class="text-sm text-[#526158]"></p></div>
+                    <div class="flex gap-2"><button id="result-prev" type="button" class="rounded-lg border border-[#cbd9cf] bg-[#fafafa] px-3 py-1.5 text-sm hover:bg-[#edf8f0]">Previous</button><button id="result-next" type="button" class="rounded-lg border border-[#cbd9cf] bg-[#fafafa] px-3 py-1.5 text-sm hover:bg-[#edf8f0]">Next</button></div>
                 </div>
                 <div id="result-list" class="flex gap-2 overflow-x-auto px-4 pb-3"></div>
             </div>
-            <div id="chat-messages" class="flex max-h-[70vh] min-h-72 flex-col gap-3 overflow-y-auto bg-[#efe9df] p-4 sm:p-6" aria-live="polite" aria-relevant="additions text">
+            <div id="chat-messages" class="flex max-h-[70vh] min-h-72 flex-col gap-3 overflow-y-auto bg-[#fcf5eb] p-4 sm:p-6" aria-live="polite" aria-relevant="additions text">
                 <p id="chat-empty" class="m-auto max-w-xs text-center text-sm leading-6 text-[#78867d]">Your uploaded chat will appear here.</p>
             </div>
         </section>
 
         <section class="relative" aria-label="Choose an uploaded chat">
-            <button id="chat-dropdown-button" type="button" aria-haspopup="true" aria-expanded="false" class="inline-flex max-w-full items-center gap-2 rounded-lg border border-[#dce7df] bg-white px-4 py-2.5 text-sm font-medium text-[#263a30] shadow-sm transition hover:border-[#9bcdb6] hover:bg-[#f8fbf8] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#16856b] focus:ring-offset-2">
+            <button id="chat-dropdown-button" type="button" aria-haspopup="true" aria-expanded="false" class="inline-flex max-w-full items-center gap-2 rounded-lg border border-[#e6e2dc] bg-[#fafafa] px-4 py-2.5 text-sm font-medium text-[#263a30] shadow-sm transition hover:border-[#9bcdb6] hover:bg-[#f8fbf8] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#25d366] focus:ring-offset-2">
                 <span id="chat-dropdown-label" class="max-w-[min(70vw,24rem)] truncate">Select a chat</span>
                 <svg class="h-4 w-4 shrink-0 transition-transform" id="chat-dropdown-chevron" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/></svg>
             </button>
-            <div id="uploaded-documents" class="absolute left-0 top-full z-20 mt-2 hidden max-h-64 w-full min-w-56 overflow-y-auto rounded-xl border border-[#dce7df] bg-white p-1.5 shadow-lg sm:w-80" role="menu" aria-labelledby="chat-dropdown-button"></div>
+            <div id="uploaded-documents" class="absolute left-0 top-full z-20 mt-2 hidden max-h-64 w-full min-w-56 overflow-y-auto rounded-xl border border-[#e6e2dc] bg-[#fafafa] p-1.5 shadow-lg sm:w-80" role="menu" aria-labelledby="chat-dropdown-button"></div>
             <script id="document-id-list" type="application/json">
                 {{ documents | tojson }}
             </script>

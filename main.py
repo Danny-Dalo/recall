@@ -43,6 +43,7 @@ def home(request : Request) -> HTMLResponse:
         if not session_id:
             session_id = secrets.token_urlsafe(32)
 
+        # does not use location time
         current_time = datetime.now(timezone.utc).replace(tzinfo=None)
 
         with log_process("load home page data", logger=logger):
