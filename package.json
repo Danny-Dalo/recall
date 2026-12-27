@@ -4,6 +4,8 @@
   "description": "",
   "main": "test.js",
   "scripts": {
+    "css:build": "tailwindcss -i ./static/css/main.css -o ./static/css/output.css --minify",
+    "css:watch": "tailwindcss -i ./static/css/main.css -o ./static/css/output.css --watch",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

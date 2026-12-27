@@ -33,8 +33,11 @@ function createMessageRow(message, previousMessage) {
 
     if (message.message_date && message.message_date !== previousMessage?.message_date) {
         const dateDivider = document.createElement('div')
-        dateDivider.className = 'sticky top-0 z-10 self-center rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-[#68766e] shadow-sm'
-        dateDivider.textContent = message.message_date
+        dateDivider.className = 'mb-1 flex w-full justify-center'
+        const dateLabel = document.createElement('span')
+        dateLabel.className = 'rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-[#68766e] shadow-sm'
+        dateLabel.textContent = message.message_date
+        dateDivider.append(dateLabel)
         row.append(dateDivider)
     }
 
