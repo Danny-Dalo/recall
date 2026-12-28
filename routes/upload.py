@@ -132,7 +132,6 @@ message_start_pattern = re.compile(
 )
 
 patterns_to_skip = [
-    # Android media placeholders
     "<sticker omitted>",
     "<image omitted>",
     "<media omitted>",
@@ -146,28 +145,31 @@ patterns_to_skip = [
     "<This message was edited>",
     "[Forwarded]",
 
-    # Android system messages
     "This message was deleted",
     "You deleted this message",
     "Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.",
 
-    # iOS media placeholders
     "sticker omitted",
     "image omitted",
     "audio omitted",
     "video omitted",
 
-    # iOS system messages
     "Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them.",
     "Missed voice call, Tap to call back",
     "You turned on disappearing messages. New messages will disappear from this chat 24 hours after they're sent, except when kept. Tap to change.",
     "turned off disappearing messages. Tap to change.",
+
+    "<message_history_notice message>"
 ]
 
 
 group_chat_indicators = [
-    "you joined using this group's invite link",
-    "changed this group's settings"
+    # "you joined using this group's invite link",
+    # "changed this group's settings",
+    # "created the group",
+    # "added You",
+    # "joined via invite link",
+    # "Only community admins can add groups"
 ]
 
 MAX_UPLOAD_SIZE_MB = 10 * 1024 * 1024   #10mb
