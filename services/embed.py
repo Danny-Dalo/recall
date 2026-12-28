@@ -6,12 +6,15 @@ from time import perf_counter
 from openai import OpenAI
 from config import settings
 
+import tiktoken
+
 import logging
 client = OpenAI()
 database_url = settings.database_url
 
 
 logger = logging.getLogger(__name__)
+encoding = tiktoken.get_encoding("cl100k_base")
 
 
 
@@ -21,6 +24,8 @@ def chunk_chat(session_id : str,
                chat : list[tuple] = None) -> list[dict]:
 
     messages = [f"{data["sender"]}: {data["message"]}" for data in chat]
+
+
     chunks_to_embed = []
 
     chunk_overlap = 2
@@ -60,6 +65,12 @@ def embed_chunks(chunks_to_embed : list[dict]):
         return []
 
     start = perf_counter()
+
+    chunks_to_embed = [
+    chunk for chunk in chunks_to_embed
+    if len(encoding.encode("\n".join(chunk["messages"]))) < 8000
+    ]
+
     message_chunks = ["\n".join(data["messages"]) for data in chunks_to_embed]
 
     end = perf_counter()
