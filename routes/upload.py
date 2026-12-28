@@ -134,6 +134,7 @@ message_start_pattern = re.compile(
 patterns_to_skip = [
     "<sticker omitted>",
     "<image omitted>",
+    "<audio omitted>",
     "<media omitted>",
     "<Media omitted>",
     "<voice message omitted>",
