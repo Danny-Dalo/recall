@@ -7,6 +7,7 @@ from openai import OpenAI
 from config import settings
 
 import tiktoken
+import time
 
 import logging
 client = OpenAI()
@@ -103,6 +104,7 @@ def embed_chunks(chunks_to_embed : list[dict]):
         ):
             batch_count += 1
             logger.info("Embedding batch %d: %d chunks, %d tokens", batch_count, len(batch), batch_token_count)
+            time.sleep(1)
             response = client.embeddings.create(
                 model="text-embedding-3-small",
                 input=batch,
@@ -119,6 +121,7 @@ def embed_chunks(chunks_to_embed : list[dict]):
     if batch:
         batch_count += 1
         logger.info("Embedding batch %d: %d chunks, %d tokens", batch_count, len(batch), batch_token_count)
+        time.sleep(1)
         response = client.embeddings.create(
             model="text-embedding-3-small",
             input=batch,
