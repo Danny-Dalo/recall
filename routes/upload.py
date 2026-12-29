@@ -145,6 +145,7 @@ patterns_to_skip = [
     "<album message>",
     "<This message was edited>",
     "[Forwarded]",
+    "[Forwarded many times]",
 
     "This message was deleted",
     "You deleted this message",
@@ -164,14 +165,14 @@ patterns_to_skip = [
 ]
 
 
-group_chat_indicators = [
+# group_chat_indicators = [
     # "you joined using this group's invite link",
     # "changed this group's settings",
     # "created the group",
     # "added You",
     # "joined via invite link",
     # "Only community admins can add groups"
-]
+# ]
 
 MAX_UPLOAD_SIZE_MB = 10 * 1024 * 1024   #10mb
 async def parse_file(file: UploadFile) -> list[dict]:
@@ -192,12 +193,12 @@ async def parse_file(file: UploadFile) -> list[dict]:
         read_file = await file.read()
         chat_string = read_file.decode("utf-8")
 
-        for indicator in group_chat_indicators:
-            if indicator in chat_string.lower():
-                raise HTTPException(
-                    status_code=422,
-                    detail="Group chats not supported at this time."
-                )
+        # for indicator in group_chat_indicators:
+        #     if indicator in chat_string.lower():
+        #         raise HTTPException(
+        #             status_code=422,
+        #             detail="Group chats not supported at this time."
+        #         )
 
         chat_string = re.sub(r"[\u200e\u200f\ufeff\u202f]", "", chat_string)
 
