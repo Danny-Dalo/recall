@@ -63,7 +63,8 @@ async function searchResults(docID, query){
             matches = Array.isArray(results) ? results : (results.results || [])
             current = 0
             renderMatches()
-            eventStatus.classList.add("hidden")
+            eventStatus.textContent = matches.length ? "" : "No relevant messages found."
+            eventStatus.classList.toggle("hidden", matches.length > 0)
         }
 
      catch (error) {
