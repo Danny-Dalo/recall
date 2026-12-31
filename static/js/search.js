@@ -86,7 +86,7 @@ function renderMatches() {
 function selectMatch() {
     if (!matches.length) return
 
-    position.textContent = `Match ${current + 1} of ${matches.length} · ranked by relevance`
+    position.textContent = `Match ${current + 1} of ${matches.length}`
     list.querySelectorAll('button').forEach((button, i) => button.classList.toggle('ring-2', i === current))
     jumpToResult(matches[current].message_ids || [])
 }
