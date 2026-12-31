@@ -3,6 +3,7 @@ from psycopg.rows import dict_row
 from pgvector.psycopg import register_vector
 
 from services.embed import embed_user_search
+from services.rerank import rerank
 
 from config import settings
 
@@ -64,7 +65,7 @@ def keyword_search(query, document_id) -> list[dict]:
 
 
 
-"""combine keyword and semantic search results using resiprocal rank fusion"""
+"""combine keyword and semantic search results using resiprocal rank fusion, then rerank them"""
 def hybrid_search(query, document_id, rrf_k = 60):
     rrf_scores = []
 
@@ -104,7 +105,7 @@ def hybrid_search(query, document_id, rrf_k = 60):
 
     rrf_scores = sorted(rrf_scores, key=lambda item: item["rrf_score"], reverse=True)
 
-    return rrf_scores
+    return rerank(query, rrf_scores)
 
 
 
