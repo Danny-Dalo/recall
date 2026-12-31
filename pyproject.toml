@@ -18,6 +18,8 @@ dependencies = [
     "pydantic-settings>=2.16.2",
     "python-dotenv>=1.2.4",
     "python-multipart>=0.0.32",
+    "redis>=8.2.1",
     "sqlalchemy>=2.1.6",
     "tiktoken>=0.14.0",
+    "typesafe-sdk>=0.7.6",
 ]

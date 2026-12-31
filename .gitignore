@@ -11,6 +11,7 @@ wheels/
 .env
 
 test.py
+test2.py
 test.js
 
 node_modules/

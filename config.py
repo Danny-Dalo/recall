@@ -6,6 +6,7 @@ load_dotenv()
 class Setings():
     database_url = os.getenv("DATABASE_URL")
     open_router_key = os.getenv("OPEN_ROUTER_API_KEY")
+    typesafe_key = os.getenv("TYPESAFE_API_KEY")
 
 settings = Setings()
 
