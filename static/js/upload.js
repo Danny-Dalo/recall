@@ -1,4 +1,4 @@
-import { displayChat, getMessages, BASE_URL, eventStatus } from "./main.js";
+import { displayChat, getMessages, BASE_URL, showStatus } from "./main.js";
 
 
 const uploadForm = document.querySelector('#upload-form')
@@ -42,14 +42,13 @@ async function uploadFile(event) {
         event.preventDefault()
     try {
         uploadBtn.disabled = true
-        eventStatus.classList.remove("hidden")
-        eventStatus.textContent = "Uploading please wait..."
+        showStatus("warning", "Uploading please wait...")
 
         const formData = new FormData()
         const fileInput = document.querySelector('#file-input')
 
         if(!fileInput.files.length){
-            eventStatus.textContent = 'Please select a file to upload'
+            showStatus("warning", "Please select a file to upload")
             console.error("No File uploaded")
 
             return
@@ -70,11 +69,7 @@ async function uploadFile(event) {
         }
 
         // Upload success
-        eventStatus.textContent = "Upload Successful"
-        setTimeout(() => {
-            eventStatus.textContent = ''
-            eventStatus.classList.add("hidden")
-            }, 6000);
+        showStatus("success", "Upload Successful", 6000)
 
         
         documents.push({ document_id: data.document_id, filename: data.filename })
@@ -87,7 +82,7 @@ async function uploadFile(event) {
         
         return data
     } catch (error) {
-        eventStatus.textContent = error.message || "Oops. Something went wrong. Please try again."
+        showStatus("error", error.message || "Oops. Something went wrong. Please try again.")
         throw error
     }
     finally {
@@ -132,7 +127,7 @@ async function documentsUploaded(){
             dropdownLabel.textContent = filename
             setDropdownOpen(false)
             getMessages(docID).catch(error => {
-                eventStatus.textContent = error.message || 'Could not load this chat.'
+                showStatus("error", error.message || "Could not load this chat.")
             })
         })
 

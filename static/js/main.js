@@ -7,8 +7,31 @@ import {
 } from './vendor/virtual-core/index.js'
 
 export const BASE_URL = window.location.origin
-export const eventStatus = document.querySelector('#status')
-eventStatus?.classList.add('hidden')
+const eventStatus = document.querySelector('#status')
+const messageCount = document.querySelector('#chat-profile')
+
+const statusColors = {
+    success: 'text-[#157740]',
+    error: 'text-[#c0362c]',
+    warning: 'text-[#b45f06]',   // in progress, or something the user needs to do
+}
+let statusTimer = null
+
+// Shows a message under the upload form. Pass hideAfter (in ms) to clear it automatically
+export function showStatus(type, message, hideAfter) {
+    clearTimeout(statusTimer)
+    eventStatus.classList.remove('hidden', ...Object.values(statusColors))
+    eventStatus.classList.add(statusColors[type])
+    eventStatus.textContent = message
+    if (hideAfter) statusTimer = setTimeout(hideStatus, hideAfter)
+}
+
+export function hideStatus() {
+    clearTimeout(statusTimer)
+    eventStatus.textContent = ''
+    eventStatus.classList.add('hidden')
+}
+
 export let messageText
 export let messageId
 export const chatMessages = document.querySelector('#chat-messages')
@@ -78,6 +101,9 @@ export async function loadMessages(messages) {
     activeVirtualizer = null
     renderedRows.clear()
     chatMessages.replaceChildren()
+
+    const count = Array.isArray(messages) ? messages.length : 0
+    messageCount.textContent = `${count.toLocaleString()} ${count === 1 ? 'message' : 'messages'}`
 
     if (!Array.isArray(messages) || messages.length === 0) {
         const empty = document.createElement('p')

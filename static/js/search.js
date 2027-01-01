@@ -1,4 +1,4 @@
-import { BASE_URL, eventStatus, getActiveDocumentId, jumpToResult } from "./main.js"
+import { BASE_URL, getActiveDocumentId, hideStatus, jumpToResult, showStatus } from "./main.js"
 
 const searchForm = document.querySelector("#search-form")
 const searchInput = document.querySelector("#search-input")
@@ -17,8 +17,7 @@ searchForm.addEventListener("submit", async (event)=>{
     
 
     if (activeDocumentId === null) {
-        eventStatus.classList.remove("hidden")
-        eventStatus.textContent = "Upload or select a chat before searching."
+        showStatus("warning", "Upload or select a chat before searching.")
         return
     }
 
@@ -63,13 +62,13 @@ async function searchResults(docID, query){
             matches = Array.isArray(results) ? results : (results.results || [])
             current = 0
             renderMatches()
-            eventStatus.textContent = matches.length ? "" : "No relevant messages found."
-            eventStatus.classList.toggle("hidden", matches.length > 0)
+            if (matches.length) hideStatus()
+            else showStatus("warning", "No relevant messages found.")
         }
 
      catch (error) {
 
-        eventStatus.textContent = `Error: ${error.message}`
+        showStatus("error", `Error: ${error.message}`)
         return
     }
    
