@@ -1,6 +1,6 @@
 # Recall
 
-Long WhatsApp conversations can make it difficult to find a detail when you only remember the topic or meaning, not the exact words. Recall lets you upload an exported chat, browse its messages, and search for relevant conversations using a natural-language query.
+Long WhatsApp conversations can make it difficult to find a detail when you only remember the topic or meaning, not the exact words. Recall lets you upload an exported chat, browse its messages, and search for relevant conversations using Retrieval-augmented generation.
 
 You can try it out online [here](https://recall.fastapicloud.dev/).
 
@@ -19,22 +19,21 @@ Recall uses a hybrid retrieval process so results can match both exact terms and
 
 1. **Chunking:** Messages are grouped into chunks of five, with two messages overlapping between neighboring chunks. The overlap keeps nearby context available when a relevant message falls near a chunk boundary.
 
-2. **Embeddings and semantic search:** Each chunk is embedded with OpenAI's `text-embedding-3-small` model and stored in PostgreSQL with pgvector. At search time, Recall embeds the query with the same model and ranks chunks by cosine similarity. This can find related ideas even when the wording differs.
+2. **Embeddings and semantic search:** Each chunk is embedded with OpenAI's `text-embedding-3-small` model and stored in PostgreSQL with pgvector. When a search is made, Recall embeds the query with the same model and ranks chunks by cosine similarity. This can find related ideas even when the wording is different.
 
 3. **Keyword search:** PostgreSQL full-text search looks for query terms in the chunk text and ranks matching chunks by keyword relevance.
 
-4. **Hybrid ranking:** Each method returns up to 30 chunks. Recall combines their rankings with reciprocal rank fusion (RRF), which gives a boost to chunks found by both methods. The merged list can contain up to 60 unique chunks.
+4. **Hybrid ranking:** Each method returns up to 30 chunks. Rankings are combined with reciprocal rank fusion (RRF), which gives a boost to chunks found by both methods. The merged list can contain up to 60 unique chunks from both keyword and semantic search.
 
-5. **Reranking:** TypeSafe's Jev model scores each of those chunks from 0 to 1 for how well it matches the query. Chunks below 0.5 are dropped and the rest are sorted best first, so a search with no relevant messages returns nothing instead of weak matches. If the reranker is unavailable, Recall falls back to the top 10 chunks from the hybrid ranking.
+5. **Reranking:** TypeSafe's Jev model scores each of those chunks from 0 to 1 for how well it matches the query. Chunks below 0.5 are dropped and the rest are sorted best first, so a search with no relevant messages returns nothing instead of weak matches. If the reranker is unavailable, it falls back to the top 10 chunks from the hybrid ranking.
 
 6. **Results:** The API returns the messages and message IDs from the remaining chunks. The interface navigates through matching messages in the selected chat.
 
-## Privacy
+------------
 
 - Uploaded chats are stored in the app's database and linked to your browser session. They are deleted after 24 hours of inactivity.
 - The text of an uploaded chat is sent to OpenAI to create embeddings. Search queries are sent there too.
-- When you search, the query and up to 60 matching excerpts are sent to TypeSafe for reranking.
-- Chats contain other people's messages as well as yours, so only upload one you're comfortable sharing with these services.
+- When you search, the query and up to 60 candidate chunks are sent to TypeSafe for reranking.
 
 ## Requirements
 
@@ -48,7 +47,7 @@ Recall uses a hybrid retrieval process so results can match both exact terms and
 1. Install the Python dependencies:
 
    ```bash
-   pip install .
+   uv sync
    ```
 
 2. Create a `.env` file in the project root:
