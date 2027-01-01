@@ -125,11 +125,39 @@ async def upload_file(
 
 message_start_pattern = re.compile(
     r"^(?:\[(?P<bracket_date>\d{1,2}/\d{1,2}/\d{2,4}),\s*"
-    r"(?P<bracket_time>\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?)\]|"
+    r"(?P<bracket_time>\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?i:[AP]M))?)\]|"
     r"(?P<plain_date>\d{1,2}/\d{1,2}/\d{2,4}),\s*"
-    r"(?P<plain_time>\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?))\s*"
+    r"(?P<plain_time>\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?i:[AP]M))?))\s*"
     r"(?:-\s*)?(?P<body>.*)$"
 )
+
+"""WhatsApp writes dates in the phone's regional format, so 05/12/24 can be 5 December or May 12.
+A number above 12 can only be a day, so the whole file is checked for one to find the order"""
+def is_day_first(timestamps : list[tuple[str, str]]) -> bool:
+    day_first = month_first = 0
+    for date, _ in timestamps:
+        first, second, _ = date.split("/")
+        day_first += int(first) > 12
+        month_first += int(second) > 12
+
+    if day_first != month_first:
+        return day_first > month_first
+
+    # No clue in the dates: US exports look like 5/12/24, 10:15 PM, most others are day first
+    date, time = timestamps[0]
+    return not (len(date.split("/")[-1]) == 2 and time.upper().endswith("M"))
+
+
+def parse_date_time(date : str, time : str, day_first : bool) -> datetime:
+    date_format = "%d/%m/" if day_first else "%m/%d/"
+    date_format += "%y" if len(date.split("/")[-1]) == 2 else "%Y"
+
+    time_format = "%H:%M" if time.count(":") == 1 else "%H:%M:%S"
+    if time.upper().endswith("M"):
+        time_format = time_format.replace("%H", "%I") + " %p"
+
+    return datetime.strptime(f"{date} {time}", f"{date_format} {time_format}")
+
 
 patterns_to_skip = [
     "<sticker omitted>",
@@ -193,13 +221,6 @@ async def parse_file(file: UploadFile) -> list[dict]:
         read_file = await file.read()
         chat_string = read_file.decode("utf-8")
 
-        # for indicator in group_chat_indicators:
-        #     if indicator in chat_string.lower():
-        #         raise HTTPException(
-        #             status_code=422,
-        #             detail="Group chats not supported at this time."
-        #         )
-
         chat_string = re.sub(r"[\u200e\u200f\ufeff\u202f]", "", chat_string)
 
 
@@ -240,6 +261,8 @@ async def parse_file(file: UploadFile) -> list[dict]:
             detail="Couldn't read file. Make sure to upload a valid WhatsApp chat export.",
         )
 
+    day_first = is_day_first([(date, time) for date, time, _ in text_blocks])
+
     chat = []
     for index, text in enumerate(text_blocks):
         message_date, message_time, raw_body = text
@@ -261,28 +284,22 @@ async def parse_file(file: UploadFile) -> list[dict]:
         if not message_details["message"]:
             continue
 
-        date_time_string = (
-        f"{message_details['message_date']} "
-        f"{message_details['message_time']}"
-        )
-
-
-        if message_details["message_time"].strip().upper().endswith(("AM", "PM")):
-            datetime_format = "%m/%d/%y %I:%M %p" if message_details["message_time"].count(":") == 1 else "%m/%d/%y %I:%M:%S %p"
-        else:
-            date_format = "%m/%d/%y" if len(message_date.rsplit("/", 1)[-1]) == 2 else "%d/%m/%Y"
-            time_format = "%H:%M" if message_time.count(":") == 1 else "%H:%M:%S"
-            datetime_format = f"{date_format} {time_format}"
-
-        parsed_date_time = datetime.strptime(
-        date_time_string,
-        datetime_format,
-    )
-
+        try:
+            parsed_date_time = parse_date_time(message_date, message_time, day_first)
+        except ValueError:
+            # one unreadable date shouldn't fail the whole upload
+            logger.warning("Skipped message %d: unreadable date", index)
+            continue
 
         message_details["date_time"] = parsed_date_time.replace(tzinfo=timezone.utc)
         message_details["message_date"] = parsed_date_time.date()
         message_details["message_time"] = parsed_date_time.time()
         chat.append(message_details)
+
+    if not chat:
+        raise HTTPException(
+            status_code=422,
+            detail="No messages found. Make sure to upload a valid WhatsApp chat export.",
+        )
 
     return chat
