@@ -13,7 +13,7 @@ const messageCount = document.querySelector('#chat-profile')
 const statusColors = {
     success: 'text-[#157740]',
     error: 'text-[#c0362c]',
-    warning: 'text-[#b45f06]',   // in progress, or something the user needs to do
+    warning: 'text-[#c7be18]',   // in progress, or something the user needs to do
 }
 let statusTimer = null
 
@@ -182,6 +182,15 @@ export function getChatMessages() {
 }
 
 export async function getMessages(docId) {
+    chatMessages.replaceChildren()
+    const loading = document.createElement('div')
+    loading.className = 'm-auto flex items-center gap-3 text-sm text-[#68766e]'
+    loading.innerHTML = `
+        <div class="h-5 w-5 animate-spin rounded-full border-2 border-[#cbd9cf] border-t-[#157740]"></div>
+        Loading messages...
+    `
+    chatMessages.append(loading)
+
     const request = ++loadRequest
     activeDocumentId = docId
     try {
@@ -192,6 +201,7 @@ export async function getMessages(docId) {
         await loadMessages(data)
         return data
     } catch (error) {
+        loading.remove()
         if (request === loadRequest) throw error
     }
 }

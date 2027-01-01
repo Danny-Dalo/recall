@@ -82,7 +82,9 @@ async function uploadFile(event) {
         
         return data
     } catch (error) {
-        showStatus("error", error.message || "Oops. Something went wrong. Please try again.")
+        showStatus("error", "Oops. Something went wrong. Please try again.")
+        console.log(error.message);
+        
         throw error
     }
     finally {
